@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arcane Phonics Grimoire ✨ 魔法自然發音翻翻書</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Background Nebula & Interactive Particle Canvas -->
+  <div class="arcane-bg" aria-hidden="true">
+    <div class="nebula nebula-1"></div>
+    <div class="nebula nebula-2"></div>
+    <div class="nebula nebula-3"></div>
+    <div class="rune-circle-bg"></div>
+  </div>
+  <canvas id="vfx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main Grimoire Shell -->
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="grimoire-header">
+      <div class="brand">
+        <div class="brand-emblem">✦</div>
+        <div>
+          <h1 class="brand-title">Arcane Phonics Grimoire</h1>
+          <p class="brand-sub" id="brand-sub">魔法自然發音翻翻書 · 載入完整字素魔典中…</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="cloud-sync-pill" class="cloud-pill connecting" title="Firebase 雲端錄音跨裝置同步狀態">
+          <span class="dot"></span>
+          <span id="cloud-sync-text">☁️ 連線中…</span>
+        </span>
+        <button id="btn-smart-filter" class="pill-toggle" title="開啟後，單音節上下翻頁會優先跳轉到可拼出真實英文單字的字母">
+          <span class="dot"></span>
+          <span>只翻真字</span>
+        </button>
+        <button id="btn-toggle-slot4" class="pill-toggle" title="顯示或隱藏最末音節的第 4 欄（Magic E 與字尾變化）">
+          <span>🪄 第 4 欄</span>
+        </button>
+        <button id="btn-settings" class="icon-btn" title="語音、音效與線上中文字典設定" aria-label="設定">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Preset Deck Selector Bar -->
+    <nav class="deck-bar" id="deck-bar" aria-label="教學分級牌組">
+      <!-- Populated by app.js -->
+    </nav>
+
+    <!-- Main Spellbook Stage -->
+    <main class="grimoire-stage">
+      <!-- Spell Result Medallion Banner -->
+      <section class="spell-result-panel" id="spell-result-panel">
+        <div class="spell-orb" id="spell-orb">
+          <span id="result-emoji">🛡️</span>
+        </div>
+        <div class="spell-info">
+          <div class="spell-word-row">
+            <div class="spell-word-display" id="result-word" title="點擊朗讀完整單字">knight</div>
+            <span class="spell-status-badge real" id="result-badge">✦ 真實英文咒語</span>
+          </div>
+          <div class="spell-meta-row">
+            <span class="spell-meaning" id="result-meaning">聖騎士</span>
+            <span class="spell-ipa" id="result-ipa">/n/ · /aɪ/ · /t/</span>
+          </div>
+          <div class="rule-badges" id="rule-badges"></div>
+        </div>
+        <div class="spell-quick-audio">
+          <button id="btn-speak-word" class="mini-magic-btn" title="直接朗讀完整單字">
+            🔊 整字發音
+          </button>
+        </div>
+      </section>
+
+      <!-- The Enchanted Multi-Syllable Flip Book Frame -->
+      <section class="flipbook-frame" id="flipbook-frame" data-syllables="1">
+        <!-- Decorative Corner Filigree -->
+        <span class="corner corner-tl" aria-hidden="true">❖</span>
+        <span class="corner corner-tr" aria-hidden="true">❖</span>
+        <span class="corner corner-bl" aria-hidden="true">❖</span>
+        <span class="corner corner-br" aria-hidden="true">❖</span>
+
+        <!-- Syllable Zoom Toolbar (Pinch-to-zoom & Desktop Buttons: 1 to 5 Syllables) -->
+        <div class="syllable-zoom-bar" id="syllable-zoom-bar">
+          <div class="zoom-left">
+            <span class="zoom-label">🔭 音節縮放</span>
+            <span class="zoom-hint" id="zoom-hint">觸控兩指縮小 / 電腦按縮小鍵展開多音節</span>
+          </div>
+          <div class="zoom-controls">
+            <button id="btn-zoom-in" class="zoom-btn" title="放大卡片（減少音節）">
+              🔍＋ 放大
+            </button>
+            <div class="syllable-pips" id="syllable-pips" role="group" aria-label="選擇音節數">
+              <button class="syl-pip active" data-syl="1">1</button>
+              <button class="syl-pip" data-syl="2">2</button>
+              <button class="syl-pip" data-syl="3">3</button>
+              <button class="syl-pip" data-syl="4">4</button>
+              <button class="syl-pip" data-syl="5">5</button>
+            </div>
+            <button id="btn-zoom-out" class="zoom-btn zoom-out-highlight" title="縮小卡片（增加 1 個音節，最多 5 音節）">
+              🔍− 縮小 (+音節)
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating Toast on Pinch / Zoom -->
+        <div class="zoom-toast" id="zoom-toast" aria-live="polite"></div>
+
+        <!-- Magic E Energy Arc Overlay SVG -->
+        <svg class="magic-e-svg" id="magic-e-svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="magicEGrad" x1="100%" y1="0%" x2="0%" y2="0%">
+              <stop offset="0%" stop-color="#fde047" />
+              <stop offset="50%" stop-color="#f472b6" />
+              <stop offset="100%" stop-color="#38bdf8" />
+            </linearGradient>
+            <filter id="magicGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <path id="magic-e-path" d="" fill="none" stroke="url(#magicEGrad)" stroke-width="3.5" stroke-linecap="round" filter="url(#magicGlow)" />
+          <circle id="magic-e-spark" r="5" fill="#fffbeb" filter="url(#magicGlow)" />
+        </svg>
+
+        <!-- Dynamic 1–5 Syllable Flip Columns Stage -->
+        <div class="syllables-stage" id="syllables-stage" data-syllables="1">
+          <!-- Dynamically rendered by app.js -->
+        </div>
+
+        <!-- Primary Action Wand Controls -->
+        <div class="wand-controls">
+          <button id="btn-shuffle-real" class="secondary-wand-btn" title="隨機翻出一組真實單字 (快捷鍵 R)">
+            🎲 隨機真字
+          </button>
+
+          <button id="btn-cast-spell" class="cast-spell-btn" title="逐音拼讀並施放魔法 (快捷鍵 Space)">
+            <span class="wand-icon">🪄</span>
+            <span class="cast-text">施法拼讀 Cast Spell</span>
+            <span class="cast-shimmer" aria-hidden="true"></span>
+          </button>
+
+          <button id="btn-shuffle-any" class="secondary-wand-btn" title="完全隨機翻轉，包含趣味假字咒語">
+            🌪️ 隨機混搭
+          </button>
+        </div>
+
+        <p class="hint-line">
+          💡 點擊卡片聽單音 · <strong>長按字卡 0.5 秒</strong>開啟老師錄音模式 🎙️ · 滾輪或上下拖曳翻頁 · 兩指縮小／縮小鍵展開 1～5 音節 · 按 <kbd>Space</kbd> 施法
+        </p>
+      </section>
+
+      <!-- Spell History / Collected Real Words -->
+      <section class="history-bar" id="history-bar">
+        <span class="history-title">✨ 已收集的咒語：</span>
+        <div class="history-chips" id="history-chips">
+          <span class="history-empty">按下「施法拼讀」開始收集真實英文咒語吧！</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Rune Picker Modal Drawer -->
+  <div class="modal-backdrop" id="picker-modal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="picker-title">✦ 選擇字素符文</h2>
+          <p class="modal-sub" id="picker-sub">點擊任一符文即可直接翻到該頁，並自動試聽發音</p>
+        </div>
+        <button class="modal-close" id="picker-close" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="picker-toolbar">
+        <input type="text" id="picker-search" class="picker-search" placeholder="快速搜尋字素或例字（例如 sh, ough, dge）..." autocomplete="off" />
+        <label class="picker-all-toggle">
+          <input type="checkbox" id="picker-show-all" />
+          <span>顯示全魔典</span>
+        </label>
+        <div class="picker-crud-actions">
+          <button type="button" id="btn-open-add-card" class="crud-btn crud-add">＋ 新增字卡</button>
+          <button type="button" id="btn-toggle-manage" class="crud-btn crud-manage">✏️ 編輯／刪除</button>
+          <button type="button" id="btn-restore-deleted" class="crud-btn crud-restore" hidden>♻️ 還原已刪 (0)</button>
+        </div>
+      </div>
+
+      <!-- Inline Add / Edit Card Form -->
+      <form class="card-editor-panel" id="card-editor-panel" hidden>
+        <div class="editor-head">
+          <span class="editor-title" id="card-editor-title">✨ 新增自訂字卡</span>
+          <button type="button" id="btn-editor-cancel" class="editor-cancel-x" aria-label="取消">✕</button>
+        </div>
+        <div class="editor-fields">
+          <label class="editor-field">
+            <span>字卡字母 *</span>
+            <input type="text" id="editor-text" maxlength="10" placeholder="例如 ould, spr, tion" required autocomplete="off" />
+          </label>
+          <label class="editor-field">
+            <span>所屬分類</span>
+            <select id="editor-cat"></select>
+          </label>
+          <label class="editor-field">
+            <span>音標（選填）</span>
+            <input type="text" id="editor-ipa" maxlength="24" placeholder="例如 /ʊd/" autocomplete="off" />
+          </label>
+          <label class="editor-field">
+            <span>例字（選填）</span>
+            <input type="text" id="editor-example" maxlength="32" placeholder="例如 could" autocomplete="off" />
+          </label>
+        </div>
+        <div class="editor-footer">
+          <span class="editor-hint" id="editor-hint">儲存後會自動同步到 Firebase，長按新字卡即可錄製發音！</span>
+          <div class="editor-btns">
+            <button type="button" id="btn-editor-cancel-2" class="crud-btn">取消</button>
+            <button type="submit" id="btn-editor-save" class="crud-btn crud-save">✨ 儲存字卡</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="picker-cat-tabs" id="picker-cat-tabs"></div>
+      <div class="picker-grid-wrap" id="picker-grid-wrap"></div>
+    </div>
+  </div>
+
+  <!-- Audio & Magic Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal" aria-hidden="true">
+    <div class="modal-sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="settings-title">⚙️ 語音、魔法與字典設定</h2>
+          <p class="modal-sub">自訂自然發音聲線、語速、魔法音效與線上中文字典</p>
+        </div>
+        <button class="modal-close" id="settings-close" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="settings-body">
+        <div class="setting-row">
+          <label for="voice-select">英文發音聲線（瀏覽器內建）</label>
+          <select id="voice-select" class="arcane-select"></select>
+          <small class="setting-note">建議選擇 Microsoft Aria / Jenny 或 Google US English 效果最自然。</small>
+        </div>
+
+        <div class="setting-row">
+          <label for="phoneme-mode-select">單張卡片發音方式</label>
+          <select id="phoneme-mode-select" class="arcane-select">
+            <option value="phoneme">純淨自然發音音素（僅發字母音素，不唸字母名）</option>
+            <option value="anchor">自然音素 ＋ 代表單字（例如：/k/ → cat）</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div class="range-head">
+            <label for="rate-slider">朗讀語速</label>
+            <span id="rate-value">0.90x</span>
+          </div>
+          <input type="range" id="rate-slider" min="0.6" max="1.2" step="0.05" value="0.9" />
+        </div>
+
+        <div class="setting-toggles">
+          <label class="switch-row">
+            <input type="checkbox" id="toggle-voice" checked />
+            <span>開啟英文語音朗讀</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="toggle-sfx" checked />
+            <span>開啟魔法翻頁與施法音效</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="toggle-online-dict" checked />
+            <span>開啟線上全英語字典驗證＋即時繁中翻譯（需連網）</span>
+          </label>
+        </div>
+
+        <div class="setting-row voice-pack-box">
+          <div class="voice-pack-head">
+            <label>🎙️ 老師自訂字卡語音包</label>
+            <span class="voice-pack-count" id="voice-pack-count">已錄製 0 個字卡</span>
+          </div>
+          <div class="voice-pack-actions">
+            <button type="button" id="btn-export-voices" class="pack-btn">💾 匯出語音包 (.json)</button>
+            <button type="button" id="btn-import-voices" class="pack-btn">📂 匯入語音包</button>
+            <input type="file" id="input-import-voices" accept=".json,application/json" hidden />
+          </div>
+          <small class="setting-note">長按任一字卡即可直接錄音！系統會自動修剪前後靜音並永久儲存在瀏覽器中。</small>
+        </div>
+
+        <div class="setting-tip">
+          🔮 <strong>雙層中文字典機制</strong>：內建 650+ 常見單字 0 毫秒離線顯示；若翻出更生僻或多音節的英文單字，系統會自動透過公開字典 API 驗證是否為真字並即時翻譯成繁體中文（查過的字會快取在瀏覽器中）。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Voice Recorder Modal (Triggered by Long-Press on Any Card!) -->
+  <div class="modal-backdrop" id="recorder-modal" aria-hidden="true">
+    <div class="modal-sheet recorder-sheet" role="dialog" aria-modal="true" aria-labelledby="rec-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="rec-title">🎙️ 魔法錄音室 · 老師自訂發音</h2>
+          <p class="modal-sub" id="rec-subtitle">錄製完成後將自動修剪前後空白，並取代此字卡的預設發音</p>
+        </div>
+        <button class="modal-close" id="rec-close" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="recorder-body">
+        <div class="rec-target-preview">
+          <div class="rec-letter-orb" id="rec-letter-orb">t</div>
+          <div class="rec-target-meta">
+            <div class="rec-target-name" id="rec-target-name">t</div>
+            <div class="rec-target-ipa" id="rec-target-ipa">/t/ · top</div>
+            <span class="rec-voice-badge default" id="rec-voice-badge">🤖 目前使用預設發音</span>
+          </div>
+        </div>
+
+        <div class="rec-wave-box" id="rec-wave-box">
+          <canvas id="rec-waveform" width="440" height="84"></canvas>
+          <span class="rec-timer" id="rec-timer">0.0s</span>
+        </div>
+
+        <p class="rec-status" id="rec-status">按下「開始錄音」並唸出這個字卡的發音（建議簡短俐落，約 0.3～1.2 秒）</p>
+
+        <div class="rec-main-actions">
+          <button type="button" id="btn-rec-toggle" class="rec-primary-btn">
+            <span class="rec-dot"></span>
+            <span id="rec-toggle-label">🎙️ 開始錄音</span>
+          </button>
+          <button type="button" id="btn-rec-preview" class="rec-secondary-btn" disabled>
+            ▶️ 試聽錄音
+          </button>
+        </div>
+
+        <div class="rec-footer-actions">
+          <button type="button" id="btn-rec-delete" class="rec-danger-btn" hidden>
+            🗑️ 刪除錄音（恢復預設）
+          </button>
+          <button type="button" id="btn-rec-save" class="rec-save-btn" disabled>
+            ✨ 套用為此字卡發音
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Web SDK (Compat CDN — works on file://, localhost, and GitHub Pages!) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <!-- Scripts -->
+  <script src="js/phonicsData.js"></script>
+  <script src="js/cardManager.js"></script>
+  <script src="js/wordDictionary.js"></script>
+  <script src="js/magicAudio.js"></script>
+  <script src="js/voiceRecorder.js"></script>
+  <script src="js/firebaseSync.js"></script>
+  <script src="js/magicVfx.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

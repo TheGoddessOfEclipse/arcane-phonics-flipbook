@@ -1,0 +1,170 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures for
+// Arcane Phonics Grimoire (Standard Edition, `(default)` database):
+//
+// Collection: phonemeVoices
+// Document ID: voiceKey (regex: ^[a-z0-9_:-]{2,32}$, e.g. "g:sh", "g:a_long", "g:c_soft")
+// Access Model:
+//   - Open collaboration explicitly requested by the app owner (no Firebase Auth required for now).
+//   - Anyone using the web app can read/list recordings, create or overwrite recordings
+//     (latest recording replaces the previous one), and delete a recording to revert to default.
+//   - No PII is stored in this collection.
+//   - Strict schema, type, prefix, range, and payload-size validation is enforced on every write
+//     to prevent schema pollution, XSS/non-audio payload injection, and resource-exhaustion attacks.
+//   - Note: When ready to restrict writes to authenticated teachers/admins, add Firebase Auth
+//     helper checks (e.g., isAuthenticated() / custom claims) to create, update, and delete.
+// Fields (strictly required, no extraneous fields allowed):
+//   - audioDataUrl: string (required, starts with "data:audio/", length 20..250000)
+//       Base64-encoded audio data URL (e.g. 22.05kHz mono WAV clip).
+//   - duration: number (int or float, required, 0 <= duration <= 6.5)
+//       Clip duration in seconds.
+//   - updatedAt: int (required, > 0)
+//       Epoch timestamp in milliseconds when the recording was saved.
+//
+// Collection: deckConfigs
+// Document ID: slot (strictly one of: 'beginning', 'middle', 'ending', 'suffix')
+// Access Model:
+//   - Open classroom sync explicitly requested by the app owner (no Firebase Auth required for now),
+//     consistent with /phonemeVoices/{voiceKey}.
+//   - Anyone using the web app can read/list deck configs, create/update/delete valid slot configs
+//     to sync custom flashcard additions, edits, and deletions across devices.
+//   - No PII is stored in this collection.
+//   - Document ID allowlisting restricts this collection to at most 4 documents; strict schema,
+//     type, and payload-size validation is enforced on both create and update.
+//   - Note: When ready to restrict writes to authenticated teachers/admins, add Firebase Auth
+//     helper checks (e.g., isAuthenticated() / custom claims) to create, update, and delete.
+// Fields (strictly required, no extraneous fields allowed):
+//   - payloadJson: string (required, length 2..180000)
+//       Serialized JSON overlay containing added, edited, and deleted flashcard entries for the slot.
+//   - updatedAt: int (required, > 0)
+//       Epoch timestamp in milliseconds when the slot config was saved.
+//
+// All other collections and subcollections are explicitly denied.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Validate that all required fields exist in the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the resulting document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string type and length bounds
+    function validStringLength(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen;
+    }
+
+    // Validate that a number (int or float) falls within [minVal, maxVal]
+    function validNumberRange(value, minVal, maxVal) {
+      return (value is int || value is float) &&
+        value >= minVal &&
+        value <= maxVal;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    // Validate phoneme voice document ID format (prevents key abuse / oversized IDs)
+    function isValidVoiceKey(voiceKey) {
+      return voiceKey is string &&
+        voiceKey.matches('^[a-z0-9_:-]{2,32}$');
+    }
+
+    // Validate audio data URL prefix and payload bounds (O(1) slice check avoids regex DoS on 250KB strings)
+    function isValidAudioDataUrl(url) {
+      return validStringLength(url, 20, 250000) &&
+        url[0:11] == 'data:audio/';
+    }
+
+    // Validate full schema and constraints for /phonemeVoices/{voiceKey}
+    function isValidPhonemeVoice(data) {
+      let allowedFields = ['audioDataUrl', 'duration', 'updatedAt'];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidAudioDataUrl(data.audioDataUrl) &&
+        validNumberRange(data.duration, 0, 6.5) &&
+        data.updatedAt is int &&
+        data.updatedAt > 0;
+    }
+
+    // Validate deck config slot document ID (strictly allowlisted to the 4 flipbook slots)
+    function isValidDeckSlot(slot) {
+      return slot is string &&
+        slot in ['beginning', 'middle', 'ending', 'suffix'];
+    }
+
+    // Validate full schema and constraints for /deckConfigs/{slot}
+    function isValidDeckConfig(data) {
+      let allowedFields = ['payloadJson', 'updatedAt'];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        validStringLength(data.payloadJson, 2, 180000) &&
+        data.updatedAt is int &&
+        data.updatedAt > 0;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Shared teacher/classroom phoneme voice recordings (explicitly open read/write without auth for now)
+    match /phonemeVoices/{voiceKey} {
+      // Allow reading and listing all phoneme recordings (no PII stored; supports full-collection sync)
+      allow read: if true;
+
+      // Allow creating or overwriting a phoneme recording with strict schema & resource-limit validation
+      allow create: if isValidVoiceKey(voiceKey) &&
+        isValidPhonemeVoice(request.resource.data);
+
+      allow update: if isValidVoiceKey(voiceKey) &&
+        isValidPhonemeVoice(request.resource.data);
+
+      // Allow deleting a valid phoneme recording to revert the card to default audio
+      allow delete: if isValidVoiceKey(voiceKey);
+    }
+
+    // Shared teacher/classroom custom flashcard deck configs (explicitly open read/write without auth for now)
+    match /deckConfigs/{slot} {
+      // Allow reading and listing deck configs (no PII stored; supports full-collection sync)
+      allow read: if true;
+
+      // Allow creating or updating only the 4 valid slot configs with strict schema & size validation
+      allow create: if isValidDeckSlot(slot) &&
+        isValidDeckConfig(request.resource.data);
+
+      allow update: if isValidDeckSlot(slot) &&
+        isValidDeckConfig(request.resource.data);
+
+      // Allow deleting only valid slot configs
+      allow delete: if isValidDeckSlot(slot);
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    // Explicitly deny read and write access to all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
