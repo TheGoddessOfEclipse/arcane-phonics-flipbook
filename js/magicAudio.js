@@ -412,26 +412,28 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       return waitMs(215);
     }
 
-    // ---- 6. SHORT VOWELS (/æ, ɛ, ɪ, ɑ, ʌ, ʊ/) — Exact Peterson & Barney American English Formants! ----
+    // ---- 6. SHORT VOWELS & SCHWA (/æ, ɛ, ɪ, ɑ, ʌ, ʊ, ə/) — Exact Peterson & Barney Formants! ----
     const SHORT_VOWEL_FORMANTS = {
       a_short:  [{ f: 770, q: 6, g: 1.0 }, { f: 1880, q: 7, g: 0.68 }, { f: 2680, q: 8, g: 0.28 }], // /æ/ cat
       e_short:  [{ f: 580, q: 6, g: 1.0 }, { f: 2020, q: 7, g: 0.66 }, { f: 2740, q: 8, g: 0.26 }], // /ɛ/ bed
       i_short:  [{ f: 420, q: 6, g: 1.0 }, { f: 2220, q: 7, g: 0.64 }, { f: 2840, q: 8, g: 0.26 }], // /ɪ/ pig
       o_short:  [{ f: 810, q: 6, g: 1.0 }, { f: 1180, q: 6.5, g: 0.68 }, { f: 2640, q: 8, g: 0.24 }], // /ɑ/ hot
       u_short:  [{ f: 670, q: 6, g: 1.0 }, { f: 1320, q: 6.5, g: 0.62 }, { f: 2600, q: 8, g: 0.24 }], // /ʌ/ cup
-      oo_short: [{ f: 460, q: 6, g: 1.0 }, { f: 1080, q: 6.5, g: 0.56 }, { f: 2480, q: 8, g: 0.22 }]  // /ʊ/ book
+      oo_short: [{ f: 460, q: 6, g: 1.0 }, { f: 1080, q: 6.5, g: 0.56 }, { f: 2480, q: 8, g: 0.22 }], // /ʊ/ book
+      schwa:    [{ f: 520, q: 5.5, g: 1.0 }, { f: 1420, q: 6.5, g: 0.54 }, { f: 2520, q: 8, g: 0.22 }] // /ə/ relaxed schwa (about, signature, banana)
     };
 
     if (SHORT_VOWEL_FORMANTS[id] && ctx) {
+      const isSchwa = id === 'schwa';
       playFormantSound(ctx, {
-        duration: 0.27,
-        gain: 0.60,
-        pitchStart: 1.04,
-        pitchEnd: 0.91,
+        duration: isSchwa ? 0.19 : 0.27,
+        gain: isSchwa ? 0.52 : 0.60,
+        pitchStart: isSchwa ? 0.96 : 1.04,
+        pitchEnd: isSchwa ? 0.87 : 0.91,
         breath: 0.015,
         formants: SHORT_VOWEL_FORMANTS[id]
       });
-      return waitMs(285);
+      return waitMs(isSchwa ? 205 : 285);
     }
 
     // ---- 7. LONG VOWELS, DIPHTHONGS & BOSSY R (Clean unmistakable single-sound English TTS words!) ----
@@ -511,6 +513,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     ltz: ['l', 't', 's'], nks: ['ng', 'k', 's'], nst: ['n', 's', 't'],
 
     // Silent-e codas
+    le: ['u_short', 'l'],
     ce: ['s'], ge: ['j'], se: ['s'], ve: ['v'], ze: ['z'], the: ['dh'], che: ['k'],
     nce: ['n', 's'], nge: ['n', 'j'], lge: ['l', 'j'], lve: ['l', 'v'], lse: ['l', 's'],
     nse: ['n', 's'], nze: ['n', 'z'], pse: ['p', 's'], ste: ['s', 't'],
@@ -559,6 +562,11 @@ window.ArcanePhonics = window.ArcanePhonics || {};
   function resolvePhonemeSequence(item, contextualOverride) {
     if (!item || !item.text) return [];
     const text = item.text.toLowerCase();
+
+    // Direct palatalization / contextual override (e.g. c->sh in cial, t->sh in tion, t->ch in ture, ia/io->schwa!)
+    if (contextualOverride && Array.isArray(contextualOverride.phonemeOverride) && contextualOverride.phonemeOverride.length) {
+      return contextualOverride.phonemeOverride;
+    }
 
     // Contextual overrides (Magic E long vowels, Open Syllable long vowels, Soft C/G, initial x/pt/ps/mn/gh)
     if (contextualOverride && contextualOverride.boosted) {
@@ -849,11 +857,18 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     if (!item || !item.text || !settings.voiceEnabled) return;
     const isBlending = Boolean(opts && opts.tightBlend);
 
-    // Check Teacher Custom Recording first! Zero pre-delay when blending for tight phonics flow!
+    // Check Teacher Custom Recording first!
+    // If this card is contextually morphed (e.g. c->/ʃ/ in cial, t->/ʃ/ in tion),
+    // also automatically reuse the teacher's recorded target sound (e.g. g:sh / g:ch / g:s)!
     if (ns.Recorder) {
       const voiceKey = ns.Recorder.getVoiceKey(item, contextualOverride);
-      if (voiceKey && ns.Recorder.hasVoice(voiceKey)) {
-        const played = await ns.Recorder.playVoice(voiceKey, { tightBlend: isBlending });
+      const fallbackKey = contextualOverride && contextualOverride.voiceFallback;
+      const playKey = (voiceKey && ns.Recorder.hasVoice(voiceKey))
+        ? voiceKey
+        : ((fallbackKey && ns.Recorder.hasVoice(fallbackKey)) ? fallbackKey : null);
+
+      if (playKey) {
+        const played = await ns.Recorder.playVoice(playKey, { tightBlend: isBlending });
         if (played) {
           if (!isBlending && settings.phonemeMode === 'anchor' && item.example) {
             const anchorWord = (contextualOverride && contextualOverride.boosted && item.longExample)

@@ -24,7 +24,16 @@ window.ArcanePhonics = window.ArcanePhonics || {};
   function getVoiceKey(item, contextualOverride) {
     if (!item || !item.text) return null;
     const t = item.text.toLowerCase();
+    if (contextualOverride && contextualOverride.ipa === '/ə/') return 'g:schwa';
+    if (t === 'ed' && contextualOverride) {
+      if (contextualOverride.ipa === '/t/') return 'g:ed_t';
+      if (contextualOverride.ipa === '/d/') return 'g:ed_d';
+      if (contextualOverride.ipa === '/ɪd/') return 'g:ed_id';
+    }
+    if (t === 's' && contextualOverride && contextualOverride.ipa === '/z/') return 'g:s_z';
     if (contextualOverride && contextualOverride.boosted) return `g:${t}_long`;
+    if (contextualOverride && contextualOverride.ipa === '/ʃ/' && (t === 'c' || t === 't' || t === 's')) return `g:${t}_sh`;
+    if (contextualOverride && contextualOverride.ipa === '/tʃ/' && t === 't') return 'g:t_ch';
     if (contextualOverride && contextualOverride.ipa === '/s/' && t === 'c') return 'g:c_soft';
     if (contextualOverride && contextualOverride.ipa === '/dʒ/' && t === 'g') return 'g:g_soft';
     if (item.cat === 'short_vowel' && t === 'y') return 'g:y_short';
@@ -42,9 +51,15 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     let label = t;
     let subtitle = item ? `${item.ipa} · ${item.example || ''}` : '';
 
-    if (contextualOverride && contextualOverride.boosted && item) {
+    if (contextualOverride && contextualOverride.ipa === '/ə/') {
+      label = '弱化母音 /ə/ (Schwa)';
+      subtitle = '/ə/ · 錄製一次即套用於所有多音節弱化母音！';
+    } else if (contextualOverride && contextualOverride.boosted && item) {
       label = `${t} (長母音)`;
       subtitle = `${item.longIpa || item.ipa} · Magic E / 開音節長音`;
+    } else if (contextualOverride && contextualOverride.morphLabel) {
+      label = `${t} (${contextualOverride.ipa})`;
+      subtitle = `${contextualOverride.morphLabel} · 特殊情境變音`;
     } else if (contextualOverride && contextualOverride.ipa === '/s/' && t === 'c') {
       label = 'c (軟音)';
       subtitle = '/s/ · Soft C';

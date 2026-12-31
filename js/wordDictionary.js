@@ -635,7 +635,13 @@ window.ArcanePhonics = window.ArcanePhonics || {};
    * - Whether it's an Open Syllable (single vowel + blank ending + blank suffix)
    * - Accurate contextual phoneme breakdown for speaking & display
    */
-  function analyzeCombination(beg, mid, end, suf) {
+  function analyzeCombination(beg, mid, end, suf, opts) {
+    const o = opts || {};
+    const isMulti = Boolean(o.isMultiSyllable);
+    const sylIndex = o.sylIndex || 0;
+    const totalSyls = o.totalSyllables || 1;
+    const vowelOv = o.vowelOverride || null;
+
     // Prevent double-e if ending already has silent e (like dge, ce, ge, ve, se, ze) and suffix is 'e'
     const effectiveSuffixText = (end.hasSilentE && suf.text === 'e') ? '' : suf.text;
     const rawWord = beg.text + mid.text + end.text + effectiveSuffixText;
@@ -648,39 +654,150 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       effectiveSuffixText === 'e'
     );
 
+    // Only apply automatic Open-Syllable Long Vowel in 1-syllable words (me, go, hi, fly),
+    // NOT blindly in multi-syllable unstressed syllables (sig·na·ture, ba·na·na, el·e·phant)!
     const isOpenSyllable = Boolean(
+      !isMulti &&
       isSingleShortVowel &&
       end.text === '' &&
       effectiveSuffixText === ''
     );
 
-    // Check Soft C / Soft G when followed by e, i, y
+    // Check Palatalized Special Syllable Units (cial, cian, cious, tion, tial, sion, ture, sure)
+    // and Soft C / Soft G when followed by e, i, y!
     const nextStartsSoft = /^[eiy]/.test(mid.text);
+    const isPalatalVowel = mid.text === 'ia' || mid.text === 'io' || mid.text === 'ie';
+
     let begIpa = beg.ipa;
     let begTts = beg.tts;
-    let ruleBadges = [];
+    let begMorphLabel = '';
+    let begPhonemeOverride = null;
+    let begVoiceFallback = null;
 
-    if (beg.text === 'c' && nextStartsSoft) {
-      begIpa = '/s/';
-      begTts = 'sss';
-      ruleBadges.push('Soft C (c→/s/)');
-    } else if (beg.text === 'g' && nextStartsSoft && (rawWord === 'gem' || rawWord === 'gym' || rawWord === 'gin' || rawWord === 'gel')) {
-      begIpa = '/dʒ/';
-      begTts = 'juh';
-      ruleBadges.push('Soft G (g→/dʒ/)');
-    }
-
-    // Middle vowel contextual IPA/TTS
     let midIpa = mid.ipa;
     let midTts = mid.tts;
-    if (isMagicE && mid.longIpa) {
-      midIpa = mid.longIpa;
-      midTts = mid.longTts;
-      ruleBadges.push(`🪄 Magic E (${mid.text}_e 長母音)`);
-    } else if (isOpenSyllable && mid.longIpa) {
-      midIpa = mid.longIpa;
-      midTts = mid.longTts;
-      ruleBadges.push('✨ 開音節長母音');
+    let midMorphLabel = '';
+    let midPhonemeOverride = null;
+    let midVoiceFallback = null;
+    let midBoosted = false;
+
+    let spokenSyllableHint = '';
+    let usePhonemeSyllablePlay = false;
+    let ruleBadges = [];
+
+    if ((beg.text === 'c' || beg.text === 't' || beg.text === 's') && isPalatalVowel && end.text.length > 0) {
+      // cial, cian, cious, tion, tial, tious, sion -> /ʃ/ + /ə/ + coda!
+      begIpa = '/ʃ/';
+      begTts = 'sh';
+      begMorphLabel = '⚡ 變音 /ʃ/';
+      begPhonemeOverride = ['sh'];
+      begVoiceFallback = 'g:sh';
+
+      midIpa = '/ə/';
+      midTts = 'uh';
+      midMorphLabel = '⚡ 弱化 /ə/';
+      midPhonemeOverride = ['schwa'];
+      midVoiceFallback = 'g:schwa';
+
+      if (end.text === 'n') spokenSyllableHint = 'shun';
+      else if (end.text === 'l') spokenSyllableHint = 'shul';
+      else if (end.text === 's' || end.text === 'us') spokenSyllableHint = 'shus';
+      else if (end.text === 'nt') spokenSyllableHint = 'shunt';
+      else spokenSyllableHint = 'shuh' + end.text;
+
+      ruleBadges.push(`✨ 特殊音節 ${rawWord} (${beg.text}→/ʃ/)`);
+    } else if ((beg.text === 't' || beg.text === 's') && mid.text === 'ure') {
+      // ture -> /tʃər/ ("chur"), sure -> /ʃər/ ("shur")
+      const isT = beg.text === 't';
+      begIpa = isT ? '/tʃ/' : '/ʃ/';
+      begTts = isT ? 'ch' : 'sh';
+      begMorphLabel = isT ? '⚡ 變音 /tʃ/' : '⚡ 變音 /ʃ/';
+      begPhonemeOverride = isT ? ['ch'] : ['sh'];
+      begVoiceFallback = isT ? 'g:ch' : 'g:sh';
+
+      midIpa = '/ər/';
+      midTts = 'er';
+      midMorphLabel = '⚡ 弱音 /ər/';
+      midPhonemeOverride = ['er'];
+      spokenSyllableHint = isT ? 'chur' : 'shur';
+
+      ruleBadges.push(`✨ 特殊音節 ${rawWord} (${beg.text}→${begIpa})`);
+    } else if (beg.text === 'c' && nextStartsSoft) {
+      begIpa = '/s/';
+      begTts = 'sss';
+      begMorphLabel = '⚡ 軟音 /s/';
+      begPhonemeOverride = ['s'];
+      begVoiceFallback = 'g:s';
+      ruleBadges.push('Soft C (c→/s/)');
+    } else if (
+      beg.text === 'g' &&
+      nextStartsSoft &&
+      (/^(gem|gym|gin|gel|gi|ge|gy)$/.test(rawWord) || /^(gem|gym|gin|gel|gent|gen|gip|gyr)/.test(rawWord))
+    ) {
+      begIpa = '/dʒ/';
+      begTts = 'juh';
+      begMorphLabel = '⚡ 軟音 /dʒ/';
+      begPhonemeOverride = ['j'];
+      begVoiceFallback = 'g:j';
+      ruleBadges.push('Soft G (g→/dʒ/)');
+    } else if (mid.text === '' && end.text === 'le' && beg.text) {
+      // Dedicated Consonant-le syllable (e.g. b | ∅ | le -> "bul")
+      spokenSyllableHint = beg.text + 'ul';
+    }
+
+    // Middle vowel contextual resolution (CMUdict ARPABET override -> Multi-syllable Schwa heuristics -> Magic E / Open Syllable)
+    if (!midPhonemeOverride && mid.text) {
+      if (vowelOv && mid.cat !== 'bossy_r') {
+        midIpa = vowelOv.ipa || midIpa;
+        midMorphLabel = vowelOv.morphLabel || '';
+        midPhonemeOverride = vowelOv.phoneme || null;
+        midVoiceFallback = vowelOv.voiceFallback || null;
+        midBoosted = Boolean(vowelOv.boosted);
+        if (vowelOv.ipa === '/ə/') {
+          usePhonemeSyllablePlay = true;
+          ruleBadges.push('⚡ 弱化母音 Schwa /ə/');
+        }
+      } else if (isMagicE && mid.longIpa) {
+        midIpa = mid.longIpa;
+        midTts = mid.longTts;
+        midBoosted = true;
+        ruleBadges.push(`🪄 Magic E (${mid.text}_e 長母音)`);
+      } else if (isOpenSyllable && mid.longIpa) {
+        midIpa = mid.longIpa;
+        midTts = mid.longTts;
+        midBoosted = true;
+        ruleBadges.push('✨ 開音節長母音');
+      } else if (isMulti && isSingleShortVowel && end.text === '') {
+        // Offline multi-syllable reduction heuristics (never wrongly pronounce unstressed open -a / -e as /eɪ/ /iː/!)
+        if (mid.text === 'y' && sylIndex === totalSyls - 1) {
+          const longYOnset = /^(fl|sk|sh|dr|fr|cr|tr|pl|pr|sl|sp|wh)$/.test(beg.text);
+          if (longYOnset) {
+            midIpa = '/aɪ/';
+            midMorphLabel = '✨ 長母音 /aɪ/';
+            midPhonemeOverride = ['i_long'];
+            midBoosted = true;
+          } else {
+            midIpa = '/iː/';
+            midMorphLabel = '✨ 尾音 /iː/';
+            midPhonemeOverride = ['e_long'];
+            midBoosted = true;
+          }
+        } else if (mid.text === 'a' && sylIndex > 0) {
+          midIpa = '/ə/';
+          midMorphLabel = '⚡ 弱化 /ə/';
+          midPhonemeOverride = ['schwa'];
+          midVoiceFallback = 'g:schwa';
+          usePhonemeSyllablePlay = true;
+          ruleBadges.push('⚡ 弱化母音 Schwa /ə/');
+        } else if (mid.text === 'e' && sylIndex > 0 && sylIndex < totalSyls - 1) {
+          midIpa = '/ə/';
+          midMorphLabel = '⚡ 弱化 /ə/';
+          midPhonemeOverride = ['schwa'];
+          midVoiceFallback = 'g:schwa';
+          usePhonemeSyllablePlay = true;
+          ruleBadges.push('⚡ 弱化母音 Schwa /ə/');
+        }
+      }
     }
 
     if (end.cat === 'floss' && ['ff', 'll', 'ss', 'zz'].includes(end.text)) {
@@ -703,6 +820,50 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       ruleBadges.push('👻 無聲字母組合');
     }
 
+    // Contextual Slot 4 Suffix Pronunciation (`-ed` 3 sounds: /t/, /d/, /ɪd/; `-s` 2 sounds: /s/, /z/)
+    let sufIpa = suf.ipa;
+    let sufTts = suf.tts;
+    let sufMorphLabel = '';
+    let sufPhonemeOverride = null;
+    let sufVoiceFallback = null;
+
+    if (effectiveSuffixText === 'ed') {
+      const prevChunk = end.text || mid.text;
+      if (/(t|d|te|de)$/.test(prevChunk)) {
+        sufIpa = '/ɪd/';
+        sufTts = 'id';
+        sufMorphLabel = '⚡ 過去式 /ɪd/';
+        sufPhonemeOverride = ['i_short', 'd'];
+        ruleBadges.push('✨ -ed 發 /ɪd/');
+      } else if (/(p|k|ck|f|ff|ph|gh|s|ss|ce|se|x|sh|ch|tch|th|que|c)$/.test(prevChunk)) {
+        sufIpa = '/t/';
+        sufTts = 't';
+        sufMorphLabel = '⚡ 過去式 /t/';
+        sufPhonemeOverride = ['t'];
+        sufVoiceFallback = 'g:t';
+        ruleBadges.push('✨ -ed 發 /t/');
+      } else {
+        sufIpa = '/d/';
+        sufTts = 'd';
+        sufMorphLabel = '⚡ 過去式 /d/';
+        sufPhonemeOverride = ['d'];
+        sufVoiceFallback = 'g:d';
+        ruleBadges.push('✨ -ed 發 /d/');
+      }
+    } else if (effectiveSuffixText === 's') {
+      const prevChunk = end.text || mid.text;
+      if (/(p|t|k|ck|f|ff|ph|th|pt|ct|ft|lt|nt|mp|nk|sk|sp|st|que|c)$/.test(prevChunk)) {
+        sufIpa = '/s/';
+        sufPhonemeOverride = ['s'];
+        sufVoiceFallback = 'g:s';
+      } else if (prevChunk) {
+        sufIpa = '/z/';
+        sufMorphLabel = '⚡ 濁音 /z/';
+        sufPhonemeOverride = ['z'];
+        sufVoiceFallback = 'g:z';
+      }
+    }
+
     const localEntry = lookupWord(rawWord, { beginning: beg, middle: mid, ending: end, suffix: suf });
     const cachedOnline = localEntry ? null : getCachedOnlineEntry(rawWord);
     const dictEntry = localEntry || cachedOnline || null;
@@ -712,15 +873,42 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       effectiveSuffixText,
       isMagicE,
       isOpenSyllable,
+      spokenSyllableHint,
+      usePhonemeSyllablePlay,
       isRealWord: Boolean(dictEntry),
       dictEntry,
       needsOnlineCheck: !localEntry && cachedOnline === undefined && rawWord.length >= 2,
       ruleBadges,
       phonemes: [
-        beg.text ? { slot: 'beginning', text: beg.text, ipa: begIpa, tts: begTts } : null,
-        mid.text ? { slot: 'middle', text: mid.text, ipa: midIpa, tts: midTts, boosted: isMagicE || isOpenSyllable } : null,
+        beg.text ? {
+          slot: 'beginning',
+          text: beg.text,
+          ipa: begIpa,
+          tts: begTts,
+          morphLabel: begMorphLabel,
+          phonemeOverride: begPhonemeOverride,
+          voiceFallback: begVoiceFallback
+        } : null,
+        mid.text ? {
+          slot: 'middle',
+          text: mid.text,
+          ipa: midIpa,
+          tts: midTts,
+          boosted: midBoosted,
+          morphLabel: midMorphLabel,
+          phonemeOverride: midPhonemeOverride,
+          voiceFallback: midVoiceFallback
+        } : null,
         end.text ? { slot: 'ending', text: end.text, ipa: end.ipa, tts: end.tts } : null,
-        (effectiveSuffixText && !isMagicE) ? { slot: 'suffix', text: effectiveSuffixText, ipa: suf.ipa, tts: suf.tts } : null
+        (effectiveSuffixText && !isMagicE) ? {
+          slot: 'suffix',
+          text: effectiveSuffixText,
+          ipa: sufIpa,
+          tts: sufTts,
+          morphLabel: sufMorphLabel,
+          phonemeOverride: sufPhonemeOverride,
+          voiceFallback: sufVoiceFallback
+        } : null
       ].filter(Boolean)
     };
   }
@@ -853,15 +1041,25 @@ window.ArcanePhonics = window.ArcanePhonics || {};
    * Analyzes 1 to 5 syllables + optional trailing Slot 4 suffix.
    * Each syllable is { beginning, middle, ending }.
    */
-  function analyzeMultiSyllable(syllables, suffixItem) {
+  function analyzeMultiSyllable(syllables, suffixItem, vowelOverrides) {
     const suf = suffixItem || ns.SLOTS.suffix[0];
     if (syllables.length === 1) {
-      const single = analyzeCombination(syllables[0].beginning, syllables[0].middle, syllables[0].ending, suf);
+      const vOv = Array.isArray(vowelOverrides) && vowelOverrides.length === 1 ? vowelOverrides[0] : null;
+      const single = analyzeCombination(syllables[0].beginning, syllables[0].middle, syllables[0].ending, suf, {
+        isMultiSyllable: false,
+        sylIndex: 0,
+        totalSyllables: 1,
+        vowelOverride: vOv
+      });
       single.syllableWords = [single.word];
+      single.syllableSpokenHints = [single.spokenSyllableHint || single.word];
+      single.syllableUsePhonemePlay = [Boolean(single.usePhonemeSyllablePlay)];
       return single;
     }
 
     const syllableWords = [];
+    const syllableSpokenHints = [];
+    const syllableUsePhonemePlay = [];
     const phonemes = [];
     const ruleBadges = [];
     let isMagicE = false;
@@ -869,9 +1067,17 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     syllables.forEach((syl, idx) => {
       const isLast = idx === syllables.length - 1;
       const effectiveSuf = isLast ? suf : ns.SLOTS.suffix[0];
-      const part = analyzeCombination(syl.beginning, syl.middle, syl.ending, effectiveSuf);
+      const vOv = Array.isArray(vowelOverrides) && vowelOverrides.length === syllables.length ? vowelOverrides[idx] : null;
+      const part = analyzeCombination(syl.beginning, syl.middle, syl.ending, effectiveSuf, {
+        isMultiSyllable: true,
+        sylIndex: idx,
+        totalSyllables: syllables.length,
+        vowelOverride: vOv
+      });
 
       syllableWords.push(part.word);
+      syllableSpokenHints.push(part.spokenSyllableHint || part.word);
+      syllableUsePhonemePlay.push(Boolean(part.usePhonemeSyllablePlay));
       part.phonemes.forEach(p => {
         phonemes.push(Object.assign({}, p, { syllableIndex: idx }));
       });
@@ -899,6 +1105,8 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     return {
       word: fullWord,
       syllableWords,
+      syllableSpokenHints,
+      syllableUsePhonemePlay,
       effectiveSuffixText: (lastSyl.ending.hasSilentE && suf.text === 'e') ? '' : suf.text,
       isMagicE,
       isOpenSyllable: false,

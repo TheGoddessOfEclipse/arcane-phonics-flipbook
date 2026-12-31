@@ -358,7 +358,8 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     g('nks', 'blend3', '/ŋks/', 'nks', 'thanks / sphinx', 7),
     g('nst', 'blend3', '/nst/', 'nst', 'against', 7),
 
-    // All Silent-E Built-In Codas (21)
+    // All Silent-E Built-In Codas (22)
+    g('le', 'silent_e_end', '/əl/', 'ul', 'table / candle / turtle', 4, { hasSilentE: true }),
     g('ce', 'silent_e_end', '/s/', 'sss', 'mice / space', 4, { hasSilentE: true }),
     g('ge', 'silent_e_end', '/dʒ/', 'juh', 'cage / mage', 4, { hasSilentE: true }),
     g('se', 'silent_e_end', '/s/ /z/', 'sss', 'house / rose', 4, { hasSilentE: true }),

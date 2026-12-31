@@ -101,6 +101,7 @@
     syllables: Array.from({ length: MAX_SYLLABLES }, createSyllableState),
     suffixStack: createStackState(),
     seededSyllableLevels: { 1: true },
+    vowelOverrides: null,
     isCasting: false,
     history: [],
     pickerTarget: null, // { sylIdx, slot }
@@ -116,12 +117,15 @@
 
   // ==================== DOM References ====================
   const el = {
-    deckBar: document.getElementById('deck-bar'),
+    deckSelect: document.getElementById('deck-select'),
     btnSmartFilter: document.getElementById('btn-smart-filter'),
     btnToggleSlot4: document.getElementById('btn-toggle-slot4'),
     btnSettings: document.getElementById('btn-settings'),
     cloudSyncPill: document.getElementById('cloud-sync-pill'),
     cloudSyncText: document.getElementById('cloud-sync-text'),
+    wordDecomposeForm: document.getElementById('word-decompose-form'),
+    wordDecomposeInput: document.getElementById('word-decompose-input'),
+    decomposeExamples: document.getElementById('decompose-examples'),
     btnCastSpell: document.getElementById('btn-cast-spell'),
     btnSpeakWord: document.getElementById('btn-speak-word'),
     btnShuffleReal: document.getElementById('btn-shuffle-real'),
@@ -142,6 +146,7 @@
     magicESvg: document.getElementById('magic-e-svg'),
     magicEPath: document.getElementById('magic-e-path'),
     magicESpark: document.getElementById('magic-e-spark'),
+    historyBar: document.getElementById('history-bar'),
     historyChips: document.getElementById('history-chips'),
 
     pickerModal: document.getElementById('picker-modal'),
@@ -254,7 +259,7 @@
       });
     }
     const suf = state.showSlot4 ? currentStackItem(state.syllableCount - 1, 'suffix') : getBlankItem('suffix');
-    return ns.analyzeMultiSyllable(activeSyllables, suf);
+    return ns.analyzeMultiSyllable(activeSyllables, suf, state.vowelOverrides);
   }
 
   function getCardEl(sylIdx, slot) {
@@ -271,24 +276,24 @@
 
   // ==================== Deck Presets & Multi-Syllable Zoom ====================
   function buildDeckBar() {
-    el.deckBar.innerHTML = '';
+    if (!el.deckSelect) return;
+    el.deckSelect.innerHTML = '';
     ns.PRESET_DECKS.forEach(deck => {
-      const btn = document.createElement('button');
-      btn.className = 'deck-pill' + (deck.id === state.deckId ? ' active' : '');
-      btn.dataset.deckId = deck.id;
-      btn.innerHTML = `
-        <span class="deck-pill-icon">${deck.icon}</span>
-        <span>
-          <span class="deck-pill-name">${deck.name}</span>
-          <span class="deck-pill-sub">${deck.subtitle}</span>
-        </span>
-      `;
-      btn.addEventListener('click', () => selectDeck(deck.id));
-      el.deckBar.appendChild(btn);
+      const opt = document.createElement('option');
+      opt.value = deck.id;
+      opt.textContent = `${deck.icon} ${deck.name}`;
+      if (deck.id === state.deckId) opt.selected = true;
+      el.deckSelect.appendChild(opt);
     });
+    el.deckSelect.onchange = () => selectDeck(el.deckSelect.value);
+  }
+
+  function syncDeckSelectUI() {
+    if (el.deckSelect) el.deckSelect.value = state.deckId;
   }
 
   function selectDeck(deckId, keepSyllableCount) {
+    state.vowelOverrides = null;
     const deck = ns.PRESET_DECKS.find(d => d.id === deckId) || ns.PRESET_DECKS[0];
     state.deckId = deck.id;
     state.showSlot4 = deck.showSlot4;
@@ -324,9 +329,7 @@
       state.suffixStack.index = sufIdx >= 0 ? sufIdx : 0;
     }
 
-    el.deckBar.querySelectorAll('.deck-pill').forEach(p => {
-      p.classList.toggle('active', p.dataset.deckId === deck.id);
-    });
+    syncDeckSelectUI();
 
     syncHeaderControls();
     buildStageDOM();
@@ -354,6 +357,95 @@
     rebuildStackDeck(0, 'suffix', '');
   }
 
+  /**
+   * Automatically decomposes any user-entered English word into 1–5 syllables
+   * (with CMUdict syllable-count calibration) and flips the Arcane Flip Book to present it!
+   */
+  async function applyDecomposedWord(rawInput) {
+    if (!ns.Decomposer) return;
+    const result = ns.Decomposer.decomposeAsync
+      ? await ns.Decomposer.decomposeAsync(rawInput)
+      : ns.Decomposer.decompose(rawInput);
+    if (!result) {
+      showZoomToast('⚠️ 請輸入有效的英文字母單字（例如 dragon, dictionary, butterfly）');
+      return;
+    }
+
+    // Ensure Full Grimoire base decks are active so every syllable grapheme is available
+    if (state.deckId !== 'full') {
+      state.deckId = 'full';
+      const fullDeck = ns.PRESET_DECKS.find(d => d.id === 'full');
+      ['beginning', 'middle', 'ending', 'suffix'].forEach(slot => {
+        state.baseDecks[slot] = ns.SLOTS[slot].filter(item => item.isCustom || fullDeck.filter[slot](item));
+      });
+      syncDeckSelectUI();
+    }
+
+    const sylCount = Math.max(1, Math.min(MAX_SYLLABLES, result.syllables.length));
+    state.syllableCount = sylCount;
+    state.showSlot4 = Boolean(result.suffix);
+    state.seededSyllableLevels[sylCount] = true;
+    state.vowelOverrides = result.vowelOverrides || null;
+
+    // Populate each syllable stack with the decomposed graphemes
+    for (let i = 0; i < sylCount; i++) {
+      CORE_SLOTS.forEach((slot, sIdx) => {
+        const targetText = result.syllables[i][sIdx] || '';
+        const stack = state.syllables[i][slot];
+        stack.catFilter = 'all';
+        rebuildStackDeck(i, slot);
+
+        let idx = stack.deck.findIndex(x => x.text === targetText);
+        if (idx < 0) {
+          stack.deck = ns.SLOTS[slot].slice();
+          idx = stack.deck.findIndex(x => x.text === targetText);
+        }
+        // Fallback: if an exotic cluster wasn't in master SLOTS, insert a temporary card cleanly!
+        if (idx < 0 && targetText) {
+          const fallbackCat = slot === 'middle' ? 'vowel_team' : 'blend3';
+          stack.deck.push({
+            id: `temp:${slot}:${targetText}`,
+            text: targetText,
+            cat: fallbackCat,
+            ipa: `/${targetText}/`,
+            tts: targetText,
+            example: result.word,
+            tier: 7
+          });
+          idx = stack.deck.length - 1;
+        }
+        stack.index = idx >= 0 ? idx : 0;
+      });
+    }
+
+    // Populate Slot 4 (Magic E / Suffix / C-le)
+    const sufText = result.suffix || '';
+    state.suffixStack.catFilter = 'all';
+    rebuildStackDeck(0, 'suffix');
+    let sufIdx = state.suffixStack.deck.findIndex(x => x.text === sufText);
+    if (sufIdx < 0) {
+      state.suffixStack.deck = ns.SLOTS.suffix.slice();
+      sufIdx = state.suffixStack.deck.findIndex(x => x.text === sufText);
+    }
+    state.suffixStack.index = sufIdx >= 0 ? sufIdx : 0;
+
+    syncHeaderControls();
+    buildStageDOM();
+    animateAllCards();
+    renderAll(true);
+
+    const previewChunks = result.syllables.map(s => s.join(''));
+    if (sufText && sufText !== 'e') previewChunks.push(sufText);
+    const displaySyls = previewChunks.join(' · ');
+
+    ns.Audio.playMagicZap();
+    ns.VFX.grandSpellExplosion(el.flipbookFrame, true);
+    showZoomToast(`✨「${result.word}」→ ${sylCount} 音節：${displaySyls}`);
+
+    // Speak the full word cleanly after a brief sparkle beat
+    setTimeout(() => ns.Audio.speakFullWord(result.word), 260);
+  }
+
   function setSyllableCount(newCount, triggerSource) {
     const clamped = Math.max(1, Math.min(MAX_SYLLABLES, newCount));
     if (clamped === state.syllableCount) return;
@@ -372,13 +464,12 @@
         });
       }
       rebuildStackDeck(0, 'suffix', currentStackItem(0, 'suffix').text);
-      el.deckBar.querySelectorAll('.deck-pill').forEach(p => {
-        p.classList.toggle('active', p.dataset.deckId === 'full');
-      });
+      syncDeckSelectUI();
     }
 
     const prevCount = state.syllableCount;
     state.syllableCount = clamped;
+    state.vowelOverrides = null;
 
     // On expanding to a new multi-syllable count for the first time, seed a fun real example word!
     if (clamped > prevCount && !state.seededSyllableLevels[clamped] && MULTI_SYLLABLE_EXAMPLES[clamped]) {
@@ -469,49 +560,35 @@
       <button class="flip-arrow flip-next" aria-label="下一張">▼</button>
     `;
 
-    // Build Per-Stack Category Filter (Chips in 1-2 syllables, sleek Select in 3-5 syllables)
+    // Clean unified single-row bottom control: [Category Select] + [✦ Picker/CRUD]
     const cats = getAvailableCatsForSlot(slot);
     const stack = getStack(sylIdx, slot);
+    const footBar = document.createElement('div');
+    footBar.className = 'stack-foot-bar';
 
-    if (state.syllableCount <= 2) {
-      const catBar = document.createElement('div');
-      catBar.className = 'stack-cat-bar';
-      cats.forEach(catKey => {
-        const info = STACK_CAT_SHORT[catKey] || { label: catKey, color: '#fde047', bg: 'rgba(253,224,71,0.2)' };
-        const chip = document.createElement('button');
-        chip.className = 'stack-cat-chip'
-          + (catKey === 'none' ? ' chip-none' : '')
-          + (stack.catFilter === catKey ? ' active' : '');
-        chip.dataset.catKey = catKey;
-        chip.textContent = info.label;
-        chip.style.setProperty('--chip-color', info.color);
-        chip.style.setProperty('--chip-bg', info.bg);
-        chip.addEventListener('click', () => setStackCategory(sylIdx, slot, catKey));
-        catBar.appendChild(chip);
-      });
-      col.appendChild(catBar);
-    } else {
-      const sel = document.createElement('select');
-      sel.className = 'stack-cat-select';
-      sel.setAttribute('aria-label', `${labelText}分類`);
-      cats.forEach(catKey => {
-        const info = STACK_CAT_SHORT[catKey] || { label: catKey };
-        const opt = document.createElement('option');
-        opt.value = catKey;
-        opt.textContent = `分類：${info.label}`;
-        if (stack.catFilter === catKey) opt.selected = true;
-        sel.appendChild(opt);
-      });
-      sel.addEventListener('change', () => setStackCategory(sylIdx, slot, sel.value));
-      col.appendChild(sel);
-    }
+    const sel = document.createElement('select');
+    sel.className = 'stack-cat-select';
+    sel.setAttribute('aria-label', `${labelText}分類`);
+    cats.forEach(catKey => {
+      const info = STACK_CAT_SHORT[catKey] || { label: catKey };
+      const opt = document.createElement('option');
+      opt.value = catKey;
+      opt.textContent = info.label;
+      if (stack.catFilter === catKey) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => setStackCategory(sylIdx, slot, sel.value));
+    footBar.appendChild(sel);
 
-    // Rune Picker trigger button
     const pickerBtn = document.createElement('button');
+    pickerBtn.type = 'button';
     pickerBtn.className = 'picker-trigger';
-    pickerBtn.textContent = state.syllableCount <= 2 ? '✦ 字素盤 / 編輯' : '✦ 選字';
+    pickerBtn.textContent = state.syllableCount === 1 ? '✦ 選字' : '✦';
+    pickerBtn.title = '開啟字素盤（可快速選字與新增／編輯／刪除）';
     pickerBtn.addEventListener('click', () => openPicker(sylIdx, slot));
-    col.appendChild(pickerBtn);
+    footBar.appendChild(pickerBtn);
+
+    col.appendChild(footBar);
 
     // Bind arrow buttons
     col.querySelector('.flip-prev').addEventListener('click', () => flipStack(sylIdx, slot, -1));
@@ -640,9 +717,18 @@
       const header = document.createElement('div');
       header.className = 'syllable-tray-header';
       header.innerHTML = `
-        <span class="syllable-tray-badge">✦ 音節 ${s + 1}</span>
-        <span class="syllable-tray-preview" id="syl-preview-${s}">—</span>
+        <span class="syllable-tray-badge">音節 ${s + 1}</span>
+        <button type="button" class="syllable-tray-preview" id="syl-preview-${s}" title="點擊朗讀這個音節">🔊 —</button>
       `;
+      header.querySelector('.syllable-tray-preview').addEventListener('click', async () => {
+        const latest = getCurrentAnalysis();
+        const cards = Array.from(tray.querySelectorAll('.flip-card'));
+        cards.forEach(c => c.classList.add('is-speaking'));
+        ns.Audio.playRuneTap(s);
+        ns.VFX.burstAtElement(tray, '#f6d574', 12);
+        await speakSyllableChunk(s, latest);
+        cards.forEach(c => c.classList.remove('is-speaking'));
+      });
       tray.appendChild(header);
 
       const colsWrap = document.createElement('div');
@@ -713,19 +799,27 @@
       countEl.textContent = stack.catFilter === 'none' ? '無' : `${stack.index + 1}/${stack.deck.length}`;
     }
 
+    const contextual = analysis.phonemes.find(p =>
+      p.slot === slot && (p.syllableIndex === undefined || p.syllableIndex === sylIdx)
+    );
+    const hasContextMorph = Boolean(contextual && contextual.morphLabel);
+
     const isBoostedMiddle = isLastSyl && slot === 'middle' && (analysis.isMagicE || (state.syllableCount === 1 && analysis.isOpenSyllable));
     const lastEnding = currentStackItem(state.syllableCount - 1, 'ending');
     const isMutedMagicE = slot === 'suffix' && item.text === 'e' && lastEnding.hasSilentE;
 
-    card.style.setProperty('--card-accent', isBoostedMiddle ? '#fde047' : meta.color);
-    card.style.setProperty('--card-glow', isBoostedMiddle ? 'rgba(253,224,71,0.45)' : meta.border);
+    const highlightGold = isBoostedMiddle || hasContextMorph;
+    card.style.setProperty('--card-accent', highlightGold ? '#f6d574' : meta.color);
+    card.style.setProperty('--card-glow', highlightGold ? 'rgba(246,213,116,0.42)' : meta.border);
     card.style.setProperty('--tag-bg', meta.bg);
     card.style.setProperty('--tag-border', meta.border);
-    card.classList.toggle('is-magic-boosted', isBoostedMiddle || (slot === 'suffix' && analysis.isMagicE));
+    card.classList.toggle('is-magic-boosted', highlightGold || (slot === 'suffix' && analysis.isMagicE));
 
     if (catEl) {
       if (stack.catFilter === 'none') {
         catEl.textContent = '已停用';
+      } else if (hasContextMorph) {
+        catEl.textContent = contextual.morphLabel;
       } else if (isBoostedMiddle) {
         catEl.textContent = analysis.isMagicE ? '⚡ 長母音' : '✨ 開音節';
       } else if (isMutedMagicE) {
@@ -743,28 +837,19 @@
     letterEl.classList.toggle('len-3', displayText.length === 3);
     letterEl.classList.toggle('len-4', displayText.length >= 4);
 
-    // Show microphone indicator badge if teacher has recorded a custom voice for this card!
-    if (ns.CardManager) {
-      ns.CardManager.onChange(() => {
-        refreshAllDecksPreserveCurrent();
-        if (el.pickerModal.classList.contains('open')) {
-          syncPickerToolbar();
-          renderPickerContents();
-        }
-      });
-    }
-
+    // Show microphone indicator badge if teacher has recorded a custom voice (or fallback morphed voice)
     if (ns.Recorder) {
-      const contextual = analysis.phonemes.find(p =>
-        p.slot === slot && (p.syllableIndex === undefined || p.syllableIndex === sylIdx)
-      );
       const voiceKey = ns.Recorder.getVoiceKey(item, contextual);
-      card.classList.toggle('has-custom-voice', Boolean(voiceKey && ns.Recorder.hasVoice(voiceKey)));
+      const fallbackKey = contextual && contextual.voiceFallback;
+      const hasAnyVoice = Boolean(
+        (voiceKey && ns.Recorder.hasVoice(voiceKey)) ||
+        (fallbackKey && ns.Recorder.hasVoice(fallbackKey))
+      );
+      card.classList.toggle('has-custom-voice', hasAnyVoice);
     }
   }
 
   function renderResultPanel(analysis, isLoadingOnline) {
-    // Show syllable dots inside word display when multi-syllable? Show clean word (and syllables in rule chip!)
     el.resultWord.textContent = analysis.word || '—';
 
     const dictPhonetic = analysis.dictEntry && analysis.dictEntry.phonetic;
@@ -776,26 +861,27 @@
       el.resultPanel.classList.remove('is-mystic');
       el.resultEmoji.textContent = analysis.dictEntry.emoji || '📜';
       el.resultMeaning.textContent = analysis.dictEntry.zh;
-      el.resultBadge.textContent = analysis.dictEntry.fromOnline ? '✦ 真實咒語（線上大典）' : '✦ 真實英文咒語';
+      el.resultBadge.textContent = analysis.dictEntry.fromOnline ? '線上真字' : '真字';
       el.resultBadge.className = 'spell-status-badge real';
     } else if (isLoadingOnline) {
       el.resultPanel.classList.remove('is-real');
       el.resultPanel.classList.add('is-mystic');
       el.resultEmoji.textContent = '🔭';
-      el.resultMeaning.textContent = '正在查閱星辰大典與繁中釋義…';
-      el.resultBadge.textContent = '🔍 驗證中…';
+      el.resultMeaning.textContent = '查詢釋義中…';
+      el.resultBadge.textContent = '查詢中';
       el.resultBadge.className = 'spell-status-badge loading';
     } else {
       el.resultPanel.classList.remove('is-real');
       el.resultPanel.classList.add('is-mystic');
-      el.resultEmoji.textContent = '👾';
-      el.resultMeaning.textContent = '神秘音節咒語（假字拼讀練習）';
-      el.resultBadge.textContent = '✧ 神秘假字';
+      el.resultEmoji.textContent = '✨';
+      el.resultMeaning.textContent = '拼讀練習字';
+      el.resultBadge.textContent = '假字';
       el.resultBadge.className = 'spell-status-badge mystic';
     }
 
+    // Show at most 2 concise rule tags to keep header clean
     el.ruleBadges.innerHTML = '';
-    analysis.ruleBadges.forEach(badge => {
+    analysis.ruleBadges.slice(0, 2).forEach(badge => {
       const span = document.createElement('span');
       span.className = 'rule-chip';
       span.textContent = badge;
@@ -864,7 +950,8 @@
       CORE_SLOTS.forEach(slot => renderSingleCard(s, slot, analysis));
       const previewEl = document.getElementById(`syl-preview-${s}`);
       if (previewEl) {
-        previewEl.textContent = (analysis.syllableWords && analysis.syllableWords[s]) || '∅';
+        const wText = (analysis.syllableWords && analysis.syllableWords[s]) || '∅';
+        previewEl.textContent = `🔊 ${wText}`;
       }
     }
     if (state.showSlot4) {
@@ -898,6 +985,7 @@
   }
 
   function flipStack(sylIdx, slot, dir) {
+    state.vowelOverrides = null;
     const stack = getStack(sylIdx, slot);
     if (stack.catFilter === 'none' || stack.deck.length <= 1) return;
 
@@ -945,6 +1033,7 @@
   }
 
   function jumpToItem(sylIdx, slot, targetText, allowUnlock) {
+    state.vowelOverrides = null;
     const stack = getStack(sylIdx, slot);
     if (stack.catFilter !== 'all') {
       stack.catFilter = 'all';
@@ -1007,6 +1096,29 @@
     return new Promise(r => setTimeout(r, ms));
   }
 
+  /**
+   * Speaks one syllable cleanly: if the syllable contains a reduced schwa (/ə/) vowel
+   * (e.g. `na` in `sig·na·ture` or `ba` in `ba·na·na`), blends its exact context phonemes
+   * so TTS never mistakenly reads `na` as "nay" (/neɪ/)!
+   */
+  async function speakSyllableChunk(sylIdx, analysis) {
+    const usePhoneme = Boolean(analysis.syllableUsePhonemePlay && analysis.syllableUsePhonemePlay[sylIdx]);
+    if (usePhoneme) {
+      for (const slot of CORE_SLOTS) {
+        const item = currentStackItem(sylIdx, slot);
+        if (!item || !item.text) continue;
+        const contextual = analysis.phonemes.find(p => p.slot === slot && p.syllableIndex === sylIdx);
+        await ns.Audio.speakGrapheme(item, contextual, { tightBlend: true });
+      }
+      return;
+    }
+    const sylWord = (analysis.syllableSpokenHints && analysis.syllableSpokenHints[sylIdx]) ||
+      (analysis.syllableWords && analysis.syllableWords[sylIdx]) || '';
+    if (sylWord) {
+      await ns.Audio.speakText(sylWord, { rate: ns.Audio.settings.rate * 0.95 });
+    }
+  }
+
   async function castSpellSequence() {
     if (state.isCasting) return;
     state.isCasting = true;
@@ -1062,10 +1174,9 @@
           if (card) card.classList.remove('is-speaking');
         }
       } else {
-        // Multi-syllable sweep: highlight each syllable tray and speak syllable chunk!
+        // Multi-syllable sweep: highlight each syllable tray and speak accurate syllable chunk!
         for (let s = 0; s < state.syllableCount; s++) {
           const tray = el.syllablesStage.querySelector(`.syllable-tray[data-syl-idx="${s}"]`);
-          const sylWord = (analysis.syllableWords && analysis.syllableWords[s]) || '';
           const cards = tray ? Array.from(tray.querySelectorAll('.flip-card')) : [];
 
           if (s > 0) {
@@ -1077,12 +1188,8 @@
           ns.Audio.playRuneTap(s);
           ns.VFX.burstAtElement(tray, '#fde047', 16);
 
-          if (sylWord) {
-            await ns.Audio.speakText(sylWord, { rate: ns.Audio.settings.rate * 0.95 });
-            await wait(90);
-          } else {
-            await wait(240);
-          }
+          await speakSyllableChunk(s, analysis);
+          await wait(70);
           cards.forEach(c => c.classList.remove('is-speaking'));
         }
       }
@@ -1145,6 +1252,7 @@
 
   function renderHistory() {
     if (!state.history.length) return;
+    if (el.historyBar) el.historyBar.hidden = false;
     el.historyChips.innerHTML = '';
     state.history.forEach(entry => {
       const chip = document.createElement('button');
@@ -1185,6 +1293,7 @@
   }
 
   function shuffleRealWord() {
+    state.vowelOverrides = null;
     const currentWord = getCurrentAnalysis().word;
 
     if (state.syllableCount > 1) {
@@ -1265,6 +1374,7 @@
   }
 
   function shuffleAny() {
+    state.vowelOverrides = null;
     for (let s = 0; s < state.syllableCount; s++) {
       CORE_SLOTS.forEach(slot => {
         const stack = state.syllables[s][slot];
@@ -1843,6 +1953,26 @@
   function bindGlobalEvents() {
     // Primary action buttons
     el.btnCastSpell.addEventListener('click', castSpellSequence);
+
+    // Word-to-Flipbook Decomposer Form & Quick Example Chips
+    if (el.wordDecomposeForm && el.wordDecomposeInput) {
+      el.wordDecomposeForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const val = el.wordDecomposeInput.value.trim();
+        if (!val) return;
+        applyDecomposedWord(val);
+        el.wordDecomposeInput.select();
+      });
+    }
+    if (el.decomposeExamples) {
+      el.decomposeExamples.querySelectorAll('.ex-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const w = chip.dataset.word;
+          if (el.wordDecomposeInput) el.wordDecomposeInput.value = w;
+          applyDecomposedWord(w);
+        });
+      });
+    }
     el.btnSpeakWord.addEventListener('click', () => {
       const res = getCurrentAnalysis();
       ns.Audio.playRuneTap(1);
@@ -2120,17 +2250,17 @@
     const count = ns.Recorder ? ns.Recorder.getVoiceCount() : 0;
     el.cloudSyncPill.className = 'cloud-pill ' + cloudStatus;
     if (cloudStatus === 'synced') {
-      el.cloudSyncText.textContent = `☁️ Firebase 已同步 (${count})`;
-      el.cloudSyncPill.title = '已連線至 Firebase Cloud Firestore，跨裝置即時同步錄音';
+      el.cloudSyncText.textContent = `已同步 (${count})`;
+      el.cloudSyncPill.title = '已連線至 Firebase 雲端，跨裝置即時同步錄音與字卡';
     } else if (cloudStatus === 'uploading') {
-      el.cloudSyncText.textContent = '☁️ 同步上傳中…';
+      el.cloudSyncText.textContent = '上傳中…';
     } else if (cloudStatus === 'connecting') {
-      el.cloudSyncText.textContent = '☁️ 連線 Firebase…';
+      el.cloudSyncText.textContent = '連線中';
     } else if (cloudStatus === 'error') {
-      el.cloudSyncText.textContent = '☁️ 同步異常';
+      el.cloudSyncText.textContent = '同步異常';
       el.cloudSyncPill.title = errMsg || '雲端同步發生錯誤，錄音已先儲存在本機';
     } else {
-      el.cloudSyncText.textContent = `☁️ 離線 (${count})`;
+      el.cloudSyncText.textContent = `離線 (${count})`;
       el.cloudSyncPill.title = errMsg || '目前離線，錄音儲存在本機瀏覽器';
     }
   }
