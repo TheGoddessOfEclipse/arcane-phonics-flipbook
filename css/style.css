@@ -1044,11 +1044,11 @@ html, body {
 /* ==================== True 3D Spiral Paper Page-Turn Animation ==================== */
 /* Underneath card shadow receding as the top paper page lifts off */
 .flip-card.anim-reveal-under {
-  animation: pageRevealUnder 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pageRevealUnder 0.56s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes pageRevealUnder {
-  0% { filter: brightness(0.56); }
+  0% { filter: brightness(0.52); }
   55% { filter: brightness(1.06); }
   100% { filter: brightness(1); }
 }
@@ -1061,7 +1061,7 @@ html, body {
   pointer-events: none !important;
   margin: 0 !important;
   transform: none !important;
-  animation: underGhostShadow 0.44s ease-out forwards;
+  animation: underGhostShadow 0.6s ease-out forwards;
 }
 
 @keyframes underGhostShadow {
@@ -1070,7 +1070,11 @@ html, body {
   100% { filter: brightness(0.45); }
 }
 
-/* Double-sided 3D turning paper sheet pivoting right around the top spiral rings */
+/*
+ * Double-sided 3D turning paper sheet pivoting right around the top spiral rings.
+ * IMPORTANT: NEVER animate `opacity`, `filter`, or `overflow` on this element,
+ * otherwise Chromium/WebKit flattens `transform-style: preserve-3d` and hides the back face!
+ */
 .flip-page-ghost {
   position: absolute;
   inset: 0;
@@ -1080,7 +1084,7 @@ html, body {
   transform-origin: 50% 4px;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 .syllables-stage[data-syllables="2"] .flip-page-ghost { border-radius: 14px; }
@@ -1096,9 +1100,11 @@ html, body {
   min-height: 0 !important;
   margin: 0 !important;
   pointer-events: none !important;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  transform: translateZ(0.5px);
+  transform-style: flat !important;
+  -webkit-transform-style: flat !important;
+  backface-visibility: hidden !important;
+  -webkit-backface-visibility: hidden !important;
+  transform: rotateX(0deg) translateZ(1px) !important;
 }
 
 /* Dynamic overhead paper-lighting sheen on turning front face */
@@ -1109,26 +1115,28 @@ html, body {
   z-index: 6;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(254, 240, 138, 0.16) 45%, rgba(255, 255, 255, 0.22) 100%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(254, 240, 138, 0.2) 45%, rgba(255, 255, 255, 0.26) 100%);
   opacity: 0;
 }
 
-/* Ornate Arcane Grimoire Paper Back Face (visible once page flips past 90deg!) */
+/* Luminous Royal-Violet & Gold Grimoire Card Back (unmistakably visible past 90deg -> 269deg!) */
 .flip-ghost-back {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  transform-style: flat;
+  -webkit-transform-style: flat;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transform: rotateX(180deg) translateZ(0.5px);
+  transform: rotateX(180deg) translateZ(1px);
   background:
-    radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.24) 0%, rgba(24, 16, 52, 0.96) 62%, #0d081e 100%);
-  border: 1.5px solid rgba(246, 213, 116, 0.52);
+    radial-gradient(circle at 50% 45%, rgba(167, 139, 250, 0.42) 0%, rgba(56, 33, 118, 0.98) 54%, #1f1347 100%);
+  border: 2px solid #f6d574;
   box-shadow:
-    inset 0 0 0 6px rgba(10, 7, 24, 0.72),
-    inset 0 0 0 7px rgba(246, 213, 116, 0.28),
-    inset 0 0 26px rgba(139, 92, 246, 0.24),
-    0 14px 28px rgba(0, 0, 0, 0.55);
+    inset 0 0 0 6px rgba(17, 11, 38, 0.72),
+    inset 0 0 0 7.5px rgba(246, 213, 116, 0.52),
+    inset 0 0 28px rgba(192, 132, 252, 0.36),
+    0 14px 30px rgba(0, 0, 0, 0.58);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -1136,24 +1144,26 @@ html, body {
 
 .flip-ghost-back::before {
   content: '✦';
-  font-size: 2rem;
-  color: rgba(246, 213, 116, 0.62);
-  text-shadow: 0 0 18px rgba(246, 213, 116, 0.45);
-  width: 56%;
+  font-size: 2.1rem;
+  color: #fef08a;
+  text-shadow: 0 0 18px rgba(254, 240, 138, 0.8);
+  width: 58%;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 1px dashed rgba(246, 213, 116, 0.34);
+  border: 1.5px dashed rgba(246, 213, 116, 0.65);
   display: grid;
   place-items: center;
-  box-shadow: inset 0 0 16px rgba(246, 213, 116, 0.12);
+  background: radial-gradient(circle, rgba(246, 213, 116, 0.16), transparent 68%);
 }
 
+/* Shadow veil on back face as it folds down behind the back of the flip book (180 -> 269deg) */
 .flip-ghost-back::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(254, 240, 138, 0.24) 0%, transparent 45%, rgba(0, 0, 0, 0.42) 100%);
+  background: linear-gradient(180deg, rgba(8, 5, 22, 0.12) 0%, rgba(8, 5, 22, 0.82) 100%);
+  opacity: 0.18;
   pointer-events: none;
 }
 
@@ -1161,81 +1171,81 @@ html, body {
   font-size: 1.25rem;
 }
 
-/* Forward turn: Old page lifts UP and flips ALL THE WAY OVER the spiral rings to the back (0 -> 182deg)! */
+/*
+ * Forward turn: Old page lifts UP (0 -> 90deg), swings its glowing card back OVER the
+ * golden spiral rings (90 -> 185deg), and folds ALL THE WAY DOWN behind the back of the
+ * book stand (185 -> 269deg) where it naturally tucks edge-on behind the rings!
+ */
 .flip-page-ghost.flip-over-back {
-  animation: pageFlipOverBack 0.48s cubic-bezier(0.32, 0.04, 0.22, 1) both;
+  animation: pageFlipOverBack 0.64s cubic-bezier(0.3, 0.05, 0.25, 1) both;
 }
 
 .flip-page-ghost.flip-over-back .flip-ghost-front::before {
-  animation: frontTurnLight 0.48s ease-in both;
+  animation: frontTurnLight 0.64s ease-in both;
+}
+
+.flip-page-ghost.flip-over-back .flip-ghost-back::after {
+  animation: backFoldShadow 0.64s ease-in both;
 }
 
 @keyframes pageFlipOverBack {
-  0% {
-    transform: rotateX(0deg) translateZ(1px);
-    opacity: 1;
-  }
-  18% {
-    transform: rotateX(26deg) translateZ(2px);
-    opacity: 1;
-  }
-  50% {
-    transform: rotateX(92deg) translateZ(2px);
-    opacity: 1;
-  }
-  78% {
-    transform: rotateX(154deg) translateZ(1px);
-    opacity: 0.94;
-  }
-  100% {
-    transform: rotateX(182deg) translateZ(-2px);
-    opacity: 0;
-  }
+  0%   { transform: rotateX(0deg); }
+  16%  { transform: rotateX(32deg); }
+  38%  { transform: rotateX(92deg); }
+  66%  { transform: rotateX(176deg); }
+  84%  { transform: rotateX(228deg); }
+  100% { transform: rotateX(269deg); }
 }
 
 @keyframes frontTurnLight {
-  0% { opacity: 0; }
-  40% { opacity: 0.85; }
-  55% { opacity: 0.25; }
+  0%   { opacity: 0; }
+  30%  { opacity: 0.85; }
+  42%  { opacity: 0.15; }
   100% { opacity: 0; }
 }
 
-/* Backward turn: Previous page swings UP FROM BEHIND the spiral rings and lands flush onto the stack (180 -> 0deg)! */
+@keyframes backFoldShadow {
+  0%, 40% { opacity: 0.55; }
+  64%     { opacity: 0.08; }
+  100%    { opacity: 0.88; }
+}
+
+/*
+ * Backward turn: Previous page rises UP FROM BEHIND the book stand (269 -> 180deg),
+ * swings its ornate back over the golden spiral rings (180 -> 90deg), and lands flush
+ * onto the front stack (90 -> 0deg)!
+ */
 .flip-page-ghost.flip-from-back {
-  animation: pageFlipFromBack 0.48s cubic-bezier(0.22, 0.84, 0.34, 1) both;
+  animation: pageFlipFromBack 0.64s cubic-bezier(0.22, 0.82, 0.32, 1) both;
 }
 
 .flip-page-ghost.flip-from-back .flip-ghost-front::before {
-  animation: frontLandLight 0.48s ease-out both;
+  animation: frontLandLight 0.64s ease-out both;
+}
+
+.flip-page-ghost.flip-from-back .flip-ghost-back::after {
+  animation: backRiseLight 0.64s ease-out both;
 }
 
 @keyframes pageFlipFromBack {
-  0% {
-    transform: rotateX(180deg) translateZ(-2px);
-    opacity: 0.12;
-  }
-  16% {
-    transform: rotateX(154deg) translateZ(1px);
-    opacity: 0.95;
-  }
-  48% {
-    transform: rotateX(90deg) translateZ(2px);
-    opacity: 1;
-  }
-  88% {
-    transform: rotateX(-2deg) translateZ(1px);
-    opacity: 1;
-  }
-  100% {
-    transform: rotateX(0deg) translateZ(1px);
-    opacity: 1;
-  }
+  0%   { transform: rotateX(269deg); }
+  18%  { transform: rotateX(224deg); }
+  40%  { transform: rotateX(162deg); }
+  64%  { transform: rotateX(88deg); }
+  90%  { transform: rotateX(-3deg); }
+  100% { transform: rotateX(0deg); }
 }
 
 @keyframes frontLandLight {
-  0%, 48% { opacity: 0; }
-  62% { opacity: 0.75; }
-  100% { opacity: 0; }
+  0%, 62% { opacity: 0; }
+  74%     { opacity: 0.72; }
+  100%    { opacity: 0; }
+}
+
+@keyframes backRiseLight {
+  0%      { opacity: 0.88; }
+  38%     { opacity: 0.08; }
+  65%,100%{ opacity: 0.45; }
 }
 
 /* Fallback class kept harmless for reduced-motion or foil triggers */

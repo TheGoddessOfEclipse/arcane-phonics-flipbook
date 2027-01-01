@@ -1325,7 +1325,7 @@
     clone.removeAttribute('tabindex');
     clone.removeAttribute('role');
     clone.setAttribute('aria-hidden', 'true');
-    clone.classList.remove('is-speaking', 'is-holding', 'anim-flip-next', 'anim-flip-prev', 'anim-reveal-under');
+    clone.classList.remove('is-speaking', 'is-holding', 'is-magic-boosted', 'anim-flip-next', 'anim-flip-prev', 'anim-reveal-under');
     clone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
     return clone;
   }
@@ -1334,7 +1334,7 @@
     if (!stage) return;
     stage.querySelectorAll('.flip-under-ghost').forEach(g => g.remove());
     const ghosts = stage.querySelectorAll('.flip-page-ghost');
-    if (ghosts.length >= 3) {
+    if (ghosts.length >= 4) {
       ghosts[0].remove();
     }
   }
@@ -1369,11 +1369,16 @@
     stage.appendChild(ghost);
 
     const remove = () => {
+      ghost.removeEventListener('animationend', onEnd);
       if (ghost.parentNode) ghost.remove();
       card.style.animationDelay = '';
     };
-    ghost.addEventListener('animationend', remove, { once: true });
-    setTimeout(remove, 580 + delay);
+    const onEnd = (e) => {
+      if (e && e.target !== ghost) return;
+      remove();
+    };
+    ghost.addEventListener('animationend', onEnd);
+    setTimeout(remove, 760 + delay);
   }
 
   /**
@@ -1415,11 +1420,16 @@
     stage.appendChild(ghost);
 
     const remove = () => {
+      ghost.removeEventListener('animationend', onEnd);
       if (ghost.parentNode) ghost.remove();
       if (underMask && underMask.parentNode) underMask.remove();
     };
-    ghost.addEventListener('animationend', remove, { once: true });
-    setTimeout(remove, 580 + delay);
+    const onEnd = (e) => {
+      if (e && e.target !== ghost) return;
+      remove();
+    };
+    ghost.addEventListener('animationend', onEnd);
+    setTimeout(remove, 760 + delay);
   }
 
   function captureAllCardSnapshots() {
