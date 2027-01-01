@@ -649,9 +649,8 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     const isSingleShortVowel = mid.cat === 'short_vowel';
     const hasSingleConsonantBridge = end.text.length > 0 && !end.hasSilentE;
     const isMagicE = Boolean(
-      isSingleShortVowel &&
-      hasSingleConsonantBridge &&
-      effectiveSuffixText === 'e'
+      (isSingleShortVowel && hasSingleConsonantBridge && effectiveSuffixText === 'e') ||
+      (isSingleShortVowel && end.magicECoda)
     );
 
     // Only apply automatic Open-Syllable Long Vowel in 1-syllable words (me, go, hi, fly),
@@ -666,7 +665,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     // Check Palatalized Special Syllable Units (cial, cian, cious, tion, tial, sion, ture, sure)
     // and Soft C / Soft G when followed by e, i, y!
     const nextStartsSoft = /^[eiy]/.test(mid.text);
-    const isPalatalVowel = mid.text === 'ia' || mid.text === 'io' || mid.text === 'ie';
+    const isPalatalVowel = mid.text === 'ia' || mid.text === 'io' || mid.text === 'ie' || mid.text === 'iou';
 
     let begIpa = beg.ipa;
     let begTts = beg.tts;

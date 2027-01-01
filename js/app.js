@@ -522,10 +522,10 @@
       suffix: '魔法尾'
     };
     const fullLabelMap = {
-      beginning: '開頭 Onset',
-      middle: '中間 Vowel',
-      ending: '結尾 Coda',
-      suffix: '魔法尾 Magic E'
+      beginning: '開頭<span class="col-label-en"> Onset</span>',
+      middle: '母音<span class="col-label-en"> Vowel</span>',
+      ending: '結尾<span class="col-label-en"> Coda</span>',
+      suffix: '尾音<span class="col-label-en"> Magic E</span>'
     };
 
     const col = document.createElement('div');
@@ -826,7 +826,8 @@
         catEl.textContent = '結尾含 e';
       } else {
         const shortInfo = STACK_CAT_SHORT[item.cat];
-        catEl.textContent = state.syllableCount > 1 && shortInfo ? shortInfo.label : meta.label;
+        const useShort = state.syllableCount > 1 || window.innerWidth <= 760;
+        catEl.textContent = (useShort && shortInfo) ? shortInfo.label : meta.label;
       }
     }
 

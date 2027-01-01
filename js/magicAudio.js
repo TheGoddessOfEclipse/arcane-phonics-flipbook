@@ -515,6 +515,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     // Silent-e codas
     le: ['u_short', 'l'],
     ce: ['s'], ge: ['j'], se: ['s'], ve: ['v'], ze: ['z'], the: ['dh'], che: ['k'],
+    be: ['b'], de: ['d'], fe: ['f'], ke: ['k'], me: ['m'], ne: ['n'], pe: ['p'], te: ['t'],
     nce: ['n', 's'], nge: ['n', 'j'], lge: ['l', 'j'], lve: ['l', 'v'], lse: ['l', 's'],
     nse: ['n', 's'], nze: ['n', 'z'], pse: ['p', 's'], ste: ['s', 't'],
     rce: ['r', 's'], rge: ['r', 'j'], rse: ['r', 's'], rve: ['r', 'v'], tte: ['t'],
@@ -525,7 +526,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     // Vowel teams, diphthongs & L-controlled
     ai: ['a_long'], ay: ['a_long'], aigh: ['a_long'], eigh: ['a_long'], ei: ['a_long'],
     ee: ['e_long'], ea: ['e_long'], ey: ['e_long'], ae: ['e_long'], eo: ['e_long'],
-    ie: ['i_long'], igh: ['i_long'], uy: ['i_long'], ye: ['i_long'], ia: ['i_long', 'u_short'], io: ['i_long', 'u_short'],
+    ie: ['i_long'], igh: ['i_long'], uy: ['i_long'], ye: ['i_long'], ia: ['i_long', 'u_short'], io: ['i_long', 'u_short'], iou: ['schwa'],
     oa: ['o_long'], oe: ['o_long'], ough: ['o_long'], eau: ['o_long'],
     oo: ['oo_long'], ew: ['oo_long'], ue: ['oo_long'], ui: ['oo_long'], ua: ['oo_long', 'u_short'],
     eu: ['u_long'],

@@ -192,6 +192,27 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     stationary:   { syllables: [['st', 'a', ''], ['t', 'io', 'n'], ['', 'a', ''], ['r', 'y', '']], suffix: '' },
     missionary:   { syllables: [['m', 'i', 's'], ['s', 'io', 'n'], ['', 'a', ''], ['r', 'y', '']], suffix: '' },
 
+    // High-frequency irregulars & compound/silent-letter classics verified by 2000-word stress test
+    someone:      { syllables: [['s', 'o', 'me'], ['', 'o', 'n']], suffix: 'e' },
+    anyone:       { syllables: [['', 'a', 'n'], ['', 'y', ''], ['', 'o', 'n']], suffix: 'e' },
+    everyone:     { syllables: [['', 'e', 've'], ['r', 'y', ''], ['', 'o', 'n']], suffix: 'e' },
+    everything:   { syllables: [['', 'e', 've'], ['r', 'y', ''], ['th', 'i', 'ng']], suffix: '' },
+    everywhere:   { syllables: [['', 'e', 've'], ['r', 'y', ''], ['wh', 'ere', '']], suffix: '' },
+    area:         { syllables: [['', 'ar', ''], ['', 'e', ''], ['', 'a', '']], suffix: '' },
+    cereal:       { syllables: [['c', 'er', ''], ['', 'e', ''], ['', 'a', 'l']], suffix: '' },
+    diet:         { syllables: [['d', 'i', ''], ['', 'e', 't']], suffix: '' },
+    direct:       { syllables: [['d', 'i', ''], ['r', 'e', 'ct']], suffix: '' },
+    direction:    { syllables: [['d', 'i', ''], ['r', 'e', 'c'], ['t', 'io', 'n']], suffix: '' },
+    dryer:        { syllables: [['dr', 'y', ''], ['', 'er', '']], suffix: '' },
+    especially:   { syllables: [['', 'e', 's'], ['p', 'e', ''], ['c', 'ia', 'l'], ['l', 'y', '']], suffix: '' },
+    delicious:    { syllables: [['d', 'e', ''], ['l', 'i', ''], ['c', 'iou', 's']], suffix: '' },
+    precious:     { syllables: [['pr', 'e', ''], ['c', 'iou', 's']], suffix: '' },
+    evening:      { syllables: [['', 'e', 've'], ['n', 'i', 'ng']], suffix: '' },
+    vegetable:    { syllables: [['v', 'e', 'ge'], ['t', 'a', ''], ['b', '', 'le']], suffix: '' },
+    several:      { syllables: [['s', 'e', 'v'], ['', 'er', ''], ['', 'a', 'l']], suffix: '' },
+    wednesday:    { syllables: [['w', 'e', 'd'], ['n', 'e', 's'], ['d', 'ay', '']], suffix: '' },
+    business:     { syllables: [['b', 'u', 's'], ['', 'i', ''], ['n', 'e', 'ss']], suffix: '' },
+    drawer:       { syllables: [['dr', 'aw', ''], ['', 'er', '']], suffix: '' },
     // 5-syllable classics
     hippopotamus: { syllables: [['h', 'i', 'p'], ['p', 'o', ''], ['p', 'o', 't'], ['', 'a', ''], ['m', 'u', 's']], suffix: '' },
     elementary:   { syllables: [['', 'e', 'l'], ['', 'e', ''], ['m', 'e', 'n'], ['t', 'a', ''], ['r', 'y', '']], suffix: '' },
@@ -202,12 +223,12 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     international:{ syllables: [['', 'i', 'n'], ['t', 'er', ''], ['n', 'a', ''], ['t', 'io', 'n'], ['', 'a', 'l']], suffix: '' }
   };
 
-  // Hiatus vowel pairs that usually split across 2 syllables (EXCEPT inside tion / sion / cian!)
-  const HIATUS_VOWELS = new Set(['ia', 'io', 'ua', 'eo', 'ae']);
+  // Hiatus vowel pairs that usually split across 2 syllables (EXCEPT inside tion / sion / cian / cious!)
+  const HIATUS_VOWELS = new Set(['ia', 'io', 'iou', 'ua', 'eo', 'ae']);
 
   // Inseparable English syllable morphemes (beg|mid|end)
   const ATOMIC_MORPHEMES = new Set([
-    't|io|n', 's|io|n', 'c|ia|n', 't|ure|', 's|ure|'
+    't|io|n', 's|io|n', 'c|ia|n', 'c|ia|l', 't|ia|l', 'c|iou|s', 't|iou|s', 't|ure|', 's|ure|'
   ]);
 
   function buildSlotMaps() {
@@ -304,27 +325,39 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       else score -= 8;
     }
 
-    // 4. Prefer common graphemes over rare tier-7 ones
+    // 4. Prefer common graphemes over rare tier-7 ones (except valid final Silent-E codas!)
     if (begItem.tier >= 7) score -= 7;
     if (midItem.tier >= 7 && !ATOMIC_MORPHEMES.has(key3)) score -= 7;
-    if (endItem.tier >= 7) score -= 8;
+    if (endItem.tier >= 7 && !endItem.hasSilentE) score -= 8;
 
-    // 5. Magic E harmony when Slot 4 is 'e'
+    // 5. Reward authentic Silent-E codas (`cause, cheese, dance, change, distance, ambulance, bathe, else`)
+    //    while keeping plain `c | a | k | e` using Slot 4 Magic E when possible!
+    if (endItem.hasSilentE) {
+      if (endItem.magicECoda) {
+        // be/de/fe/ke/me/ne/pe/te: great for compound/suffixed Magic-E roots (`home·work`, `note·book`, `like·ly`, `air·line+s`)
+        // but slightly disfavored at end of bare word without -s so `cake` still uses Slot 4 Magic E arc!
+        if (!isLast || suffixText === 's') score += 8;
+        else score -= 12;
+      } else if (isLast && suffixText !== 'e') {
+        // True built-in silent-e codas (`ce, ge, se, ve, ze, the, nce, nge, lse, lve, nse, dge, gue, que`)
+        score += 18;
+      } else if (!isLast) {
+        // Compound silent-e roots (`base·ball`, `house·work`, `peace·ful`, `move·ment`, `use·ful`, `love·ly`)
+        score += 4;
+      }
+    }
+
+    // 6. Magic E harmony when Slot 4 is 'e'
     if (isLast && suffixText === 'e') {
       if (midItem.cat === 'short_vowel' && endItem.text.length === 1 && !endItem.hasSilentE) {
         score += 24;
       } else {
-        score -= 20;
+        score -= 22;
       }
     }
 
-    // 6. Never place a silent-e ending inside a non-final syllable
-    if (!isLast && endItem.hasSilentE) {
-      score -= 24;
-    }
-
     // 7. Prefer clean simple endings on non-final syllables
-    if (!isLast && endItem.text.length >= 2) {
+    if (!isLast && endItem.text.length >= 2 && !endItem.hasSilentE) {
       score -= 5 * (endItem.text.length - 1);
     }
 

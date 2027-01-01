@@ -170,11 +170,12 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     g('eau', 'vowel_team', '/oʊ/ /juː/', 'oh', 'beau / beauty', 7),
     g('eo', 'vowel_team', '/iː/ /ɛ/', 'eee', 'people / leopard', 7),
 
-    // I Vowel Teams (4)
+    // I Vowel Teams (5)
     g('ie', 'vowel_team', '/aɪ/ /iː/', 'eye', 'pie / field', 5),
     g('igh', 'vowel_team', '/aɪ/', 'eye', 'night / light', 5),
     g('ia', 'vowel_team', '/aɪə/', 'eye-uh', 'dial / giant', 7),
     g('io', 'vowel_team', '/aɪə/', 'eye-uh', 'lion / riot', 7),
+    g('iou', 'vowel_team', '/ə/', 'uh', 'delicious / precious', 7),
 
     // O Vowel Teams & Diphthongs (9)
     g('oa', 'vowel_team', '/oʊ/', 'oh', 'boat', 5),
@@ -319,6 +320,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     g('ft', 'blend', '/ft/', 'ft', 'gift / craft', 3),
     g('pt', 'blend', '/pt/', 'pt', 'kept / crypt', 3),
     g('ps', 'blend', '/ps/', 'ps', 'biceps / hops', 7),
+    g('ts', 'blend', '/ts/', 'ts', 'its / cats', 3),
     g('xt', 'blend', '/kst/', 'kst', 'next / text', 3),
 
     // R-Blends in Ending (19) — Works seamlessly with Vowel Teams (heart, learn, pearl, board, court, world)!
@@ -380,7 +382,16 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     g('rge', 'silent_e_end', '/rdʒ/', 'rj', 'large / charge', 7, { hasSilentE: true }),
     g('rse', 'silent_e_end', '/rs/', 'rs', 'horse / course', 7, { hasSilentE: true }),
     g('rve', 'silent_e_end', '/rv/', 'rv', 'serve / curve', 7, { hasSilentE: true }),
-    g('tte', 'silent_e_end', '/t/', 'tuh', 'matte / gazette', 7, { hasSilentE: true })
+    g('tte', 'silent_e_end', '/t/', 'tuh', 'matte / gazette', 7, { hasSilentE: true }),
+    // Compound/Suffixed Magic-E Codas (homework, notebook, sidewalk, likely, nineteen, safety, airlines, besides)
+    g('be', 'silent_e_end', '/b/', 'buh', 'robe / globe', 7, { hasSilentE: true, magicECoda: true }),
+    g('de', 'silent_e_end', '/d/', 'duh', 'sidewalk / besides', 7, { hasSilentE: true, magicECoda: true }),
+    g('fe', 'silent_e_end', '/f/', 'fff', 'safety / life', 7, { hasSilentE: true, magicECoda: true }),
+    g('ke', 'silent_e_end', '/k/', 'kuh', 'likely / cake', 7, { hasSilentE: true, magicECoda: true }),
+    g('me', 'silent_e_end', '/m/', 'mmm', 'homework / sometimes', 7, { hasSilentE: true, magicECoda: true }),
+    g('ne', 'silent_e_end', '/n/', 'nnn', 'lonely / airlines', 7, { hasSilentE: true, magicECoda: true }),
+    g('pe', 'silent_e_end', '/p/', 'puh', 'shape / grape', 7, { hasSilentE: true, magicECoda: true }),
+    g('te', 'silent_e_end', '/t/', 'tuh', 'notebook / ninety', 7, { hasSilentE: true, magicECoda: true })
   ];
 
   // ==================== SLOT 4: MAGIC E & SUFFIXES (38 items) ====================

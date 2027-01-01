@@ -898,8 +898,8 @@ html, body {
 
 .card-mic-badge {
   position: absolute;
-  top: 9px;
-  right: 9px;
+  bottom: 8px;
+  right: 8px;
   z-index: 4;
   width: 22px;
   height: 22px;
@@ -917,11 +917,11 @@ html, body {
 }
 
 .syllables-stage:not([data-syllables="1"]) .card-mic-badge {
-  top: 5px;
+  bottom: 5px;
   right: 5px;
   width: 17px;
   height: 17px;
-  font-size: 0.56rem;
+  font-size: 0.54rem;
 }
 
 /* 3D Page Flip Animations */
@@ -1731,9 +1731,180 @@ html, body {
 
 /* ==================== Responsive Mobile / Tablet ==================== */
 @media (max-width: 760px) {
-  .app-shell { padding: 12px 12px 24px; gap: 12px; }
-  .word-decompose-bar { order: 3; max-width: 100%; flex-basis: 100%; }
-  .flipbook-frame { padding: 12px 10px 16px; }
-  .flip-card { min-height: 144px; }
-  .syllable-dot-sep { display: none; }
+  .app-shell {
+    padding: 10px 10px 24px;
+    gap: 12px;
+  }
+
+  .grimoire-header {
+    gap: 8px;
+  }
+
+  .brand-title {
+    font-size: 1.02rem;
+  }
+
+  .deck-select {
+    max-width: 145px;
+    font-size: 0.76rem;
+    padding: 6px 9px;
+  }
+
+  .word-decompose-bar {
+    order: 3;
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+
+  .spell-word-display {
+    font-size: clamp(1.85rem, 8vw, 2.4rem);
+  }
+
+  .spell-meta-line {
+    font-size: 0.84rem;
+    gap: 6px;
+  }
+
+  .flipbook-frame {
+    padding: 12px 10px 16px;
+    border-radius: 20px;
+  }
+
+  .stage-toolbar {
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+  }
+
+  .flip-columns {
+    gap: 7px;
+  }
+
+  .col-header {
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.7rem;
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  .col-label-en {
+    display: none;
+  }
+
+  .col-count {
+    font-size: 0.62rem;
+  }
+
+  .spiral-rings {
+    left: 17%;
+    right: 17%;
+    height: 13px;
+  }
+
+  .spiral-rings span {
+    width: 6px;
+    height: 13px;
+  }
+
+  .card-binder {
+    padding-top: 7px;
+  }
+
+  .flip-card {
+    aspect-ratio: auto;
+    min-height: 126px;
+    border-radius: 14px;
+    padding: 20px 3px 16px;
+  }
+
+  .card-cat-tag {
+    top: 7px;
+    font-size: 0.58rem;
+    max-width: 92%;
+  }
+
+  .card-mic-badge {
+    bottom: 6px;
+    right: 6px;
+    width: 17px;
+    height: 17px;
+    font-size: 0.54rem;
+  }
+
+  .card-letter {
+    margin-top: 6px;
+    font-size: clamp(2.2rem, 9.5vw, 3.1rem);
+  }
+  .card-letter.len-2 { font-size: clamp(1.85rem, 8vw, 2.5rem); }
+  .card-letter.len-3 { font-size: clamp(1.45rem, 6.2vw, 2rem); }
+  .card-letter.len-4 { font-size: clamp(1.18rem, 5vw, 1.6rem); }
+  .card-letter.is-blank { font-size: clamp(1.8rem, 7.5vw, 2.4rem); }
+
+  /* Stack footer cleanly in 2 full-width rows so category text is 100% readable & thumb-friendly! */
+  .stack-foot-bar {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .stack-cat-select {
+    width: 100%;
+    padding: 5px 4px;
+    font-size: 0.68rem;
+    text-align: center;
+  }
+
+  .picker-trigger {
+    width: 100%;
+    padding: 5px 4px;
+    font-size: 0.68rem;
+  }
+
+  /* Clean symmetric action dock: Hero Cast Spell full-width on Row 1, 2 balanced shuffles on Row 2 */
+  .wand-controls {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .cast-spell-btn {
+    grid-column: 1 / -1;
+    order: -1;
+    width: 100%;
+    justify-content: center;
+    padding: 12px 20px;
+    font-size: 0.98rem;
+  }
+
+  .secondary-wand-btn {
+    width: 100%;
+    padding: 10px 10px;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
+  .hint-line {
+    margin-top: 12px;
+    font-size: 0.68rem;
+  }
+
+  /* In 2–5 syllable mode on mobile, give each syllable its own full-width row so cards stay big & airy! */
+  .syllables-stage:not([data-syllables="1"]) .syllable-tray {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .syllables-stage:not([data-syllables="1"]) .flip-column {
+    max-width: none;
+  }
+
+  .syllables-stage:not([data-syllables="1"]) .flip-card {
+    min-height: 112px;
+  }
+
+  .syllable-dot-sep {
+    display: none;
+  }
 }
