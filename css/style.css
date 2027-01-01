@@ -839,7 +839,7 @@ html, body {
   height: 18px;
   display: flex;
   justify-content: space-between;
-  z-index: 10;
+  z-index: 22;
   pointer-events: none;
 }
 
@@ -856,8 +856,10 @@ html, body {
 
 /* 3D Perspective Stage */
 .flip-card-stage {
+  position: relative;
   width: 100%;
   perspective: 1100px;
+  perspective-origin: 50% 42%;
   touch-action: pan-x;
 }
 
@@ -1039,22 +1041,207 @@ html, body {
   font-size: 0.54rem;
 }
 
-/* 3D Spring Grimoire Page Flip Animations */
-.flip-card.anim-flip-next { animation: flipDown3D 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
-.flip-card.anim-flip-prev { animation: flipUp3D 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
-
-@keyframes flipDown3D {
-  0% { transform: rotateX(0deg) scale(1); }
-  38% { transform: rotateX(-68deg) scaleY(0.94); filter: brightness(1.36); }
-  76% { transform: rotateX(6deg) scaleY(1.015); filter: brightness(1.06); }
-  100% { transform: rotateX(0deg) scale(1); filter: brightness(1); }
+/* ==================== True 3D Spiral Paper Page-Turn Animation ==================== */
+/* Underneath card shadow receding as the top paper page lifts off */
+.flip-card.anim-reveal-under {
+  animation: pageRevealUnder 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes flipUp3D {
-  0% { transform: rotateX(0deg) scale(1); }
-  38% { transform: rotateX(62deg) scaleY(0.94); filter: brightness(1.36); }
-  76% { transform: rotateX(-6deg) scaleY(1.015); filter: brightness(1.06); }
-  100% { transform: rotateX(0deg) scale(1); filter: brightness(1); }
+@keyframes pageRevealUnder {
+  0% { filter: brightness(0.56); }
+  55% { filter: brightness(1.06); }
+  100% { filter: brightness(1); }
+}
+
+/* Temporary static mask holding OLD card while previous page descends from behind the rings */
+.flip-under-ghost {
+  position: absolute !important;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  animation: underGhostShadow 0.44s ease-out forwards;
+}
+
+@keyframes underGhostShadow {
+  0% { filter: brightness(1); }
+  55% { filter: brightness(0.68); }
+  100% { filter: brightness(0.45); }
+}
+
+/* Double-sided 3D turning paper sheet pivoting right around the top spiral rings */
+.flip-page-ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+  border-radius: 18px;
+  transform-origin: 50% 4px;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.syllables-stage[data-syllables="2"] .flip-page-ghost { border-radius: 14px; }
+.syllables-stage[data-syllables="3"] .flip-page-ghost,
+.syllables-stage[data-syllables="4"] .flip-page-ghost,
+.syllables-stage[data-syllables="5"] .flip-page-ghost { border-radius: 12px; }
+
+.flip-ghost-front {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(0.5px);
+}
+
+/* Dynamic overhead paper-lighting sheen on turning front face */
+.flip-ghost-front::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(254, 240, 138, 0.16) 45%, rgba(255, 255, 255, 0.22) 100%);
+  opacity: 0;
+}
+
+/* Ornate Arcane Grimoire Paper Back Face (visible once page flips past 90deg!) */
+.flip-ghost-back {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateX(180deg) translateZ(0.5px);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.24) 0%, rgba(24, 16, 52, 0.96) 62%, #0d081e 100%);
+  border: 1.5px solid rgba(246, 213, 116, 0.52);
+  box-shadow:
+    inset 0 0 0 6px rgba(10, 7, 24, 0.72),
+    inset 0 0 0 7px rgba(246, 213, 116, 0.28),
+    inset 0 0 26px rgba(139, 92, 246, 0.24),
+    0 14px 28px rgba(0, 0, 0, 0.55);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.flip-ghost-back::before {
+  content: '✦';
+  font-size: 2rem;
+  color: rgba(246, 213, 116, 0.62);
+  text-shadow: 0 0 18px rgba(246, 213, 116, 0.45);
+  width: 56%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px dashed rgba(246, 213, 116, 0.34);
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 16px rgba(246, 213, 116, 0.12);
+}
+
+.flip-ghost-back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(254, 240, 138, 0.24) 0%, transparent 45%, rgba(0, 0, 0, 0.42) 100%);
+  pointer-events: none;
+}
+
+.syllables-stage:not([data-syllables="1"]) .flip-ghost-back::before {
+  font-size: 1.25rem;
+}
+
+/* Forward turn: Old page lifts UP and flips ALL THE WAY OVER the spiral rings to the back (0 -> 182deg)! */
+.flip-page-ghost.flip-over-back {
+  animation: pageFlipOverBack 0.48s cubic-bezier(0.32, 0.04, 0.22, 1) both;
+}
+
+.flip-page-ghost.flip-over-back .flip-ghost-front::before {
+  animation: frontTurnLight 0.48s ease-in both;
+}
+
+@keyframes pageFlipOverBack {
+  0% {
+    transform: rotateX(0deg) translateZ(1px);
+    opacity: 1;
+  }
+  18% {
+    transform: rotateX(26deg) translateZ(2px);
+    opacity: 1;
+  }
+  50% {
+    transform: rotateX(92deg) translateZ(2px);
+    opacity: 1;
+  }
+  78% {
+    transform: rotateX(154deg) translateZ(1px);
+    opacity: 0.94;
+  }
+  100% {
+    transform: rotateX(182deg) translateZ(-2px);
+    opacity: 0;
+  }
+}
+
+@keyframes frontTurnLight {
+  0% { opacity: 0; }
+  40% { opacity: 0.85; }
+  55% { opacity: 0.25; }
+  100% { opacity: 0; }
+}
+
+/* Backward turn: Previous page swings UP FROM BEHIND the spiral rings and lands flush onto the stack (180 -> 0deg)! */
+.flip-page-ghost.flip-from-back {
+  animation: pageFlipFromBack 0.48s cubic-bezier(0.22, 0.84, 0.34, 1) both;
+}
+
+.flip-page-ghost.flip-from-back .flip-ghost-front::before {
+  animation: frontLandLight 0.48s ease-out both;
+}
+
+@keyframes pageFlipFromBack {
+  0% {
+    transform: rotateX(180deg) translateZ(-2px);
+    opacity: 0.12;
+  }
+  16% {
+    transform: rotateX(154deg) translateZ(1px);
+    opacity: 0.95;
+  }
+  48% {
+    transform: rotateX(90deg) translateZ(2px);
+    opacity: 1;
+  }
+  88% {
+    transform: rotateX(-2deg) translateZ(1px);
+    opacity: 1;
+  }
+  100% {
+    transform: rotateX(0deg) translateZ(1px);
+    opacity: 1;
+  }
+}
+
+@keyframes frontLandLight {
+  0%, 48% { opacity: 0; }
+  62% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+
+/* Fallback class kept harmless for reduced-motion or foil triggers */
+.flip-card.anim-flip-next,
+.flip-card.anim-flip-prev {
+  animation: pageRevealUnder 0.36s ease;
 }
 
 .card-aura {
@@ -1934,6 +2121,14 @@ html, body {
     min-height: 126px;
     border-radius: 14px;
     padding: 20px 3px 16px;
+  }
+
+  .flip-page-ghost {
+    border-radius: 14px;
+  }
+
+  .flip-ghost-back::before {
+    font-size: 1.35rem;
   }
 
   .card-cat-tag {

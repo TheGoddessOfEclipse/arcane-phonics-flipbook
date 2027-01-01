@@ -431,8 +431,8 @@
 
     syncHeaderControls();
     buildStageDOM();
-    animateAllCards();
     renderAll(true);
+    animateAllCardsFromBack();
 
     const previewChunks = result.syllables.map(s => s.join(''));
     if (sufText && sufText !== 'e') previewChunks.push(sufText);
@@ -770,17 +770,18 @@
     }
 
     const card = getCardEl(sylIdx, slot);
+    const oldSnap = cloneCardFace(card);
+
+    renderAll();
+
     if (card) {
-      card.classList.remove('anim-flip-next', 'anim-flip-prev');
-      void card.offsetWidth;
-      card.classList.add('anim-flip-next');
+      spawnPaperTurnOver(card, oldSnap);
       const item = currentStackItem(sylIdx, slot);
       const meta = ns.CATEGORY_META[item.cat] || ns.CATEGORY_META.consonant;
       ns.VFX.burstAtElement(card, meta.color, 10);
     }
 
     ns.Audio.playPageFlip();
-    renderAll();
   }
 
   // ==================== Rendering Cards, Result & Online Lookup ====================
@@ -1018,15 +1019,19 @@
       }
     }
 
-    stack.index = nextIdx;
     const card = getCardEl(sylIdx, slot);
-    if (card) {
-      card.classList.remove('anim-flip-next', 'anim-flip-prev');
-      void card.offsetWidth;
-      card.classList.add(dir > 0 ? 'anim-flip-next' : 'anim-flip-prev');
-    }
+    const oldSnap = cloneCardFace(card);
 
+    stack.index = nextIdx;
     renderAll();
+
+    if (card) {
+      if (dir >= 0) {
+        spawnPaperTurnOver(card, oldSnap);
+      } else {
+        spawnPaperTurnFromBack(card, oldSnap);
+      }
+    }
 
     const item = currentStackItem(sylIdx, slot);
     const meta = ns.CATEGORY_META[item.cat] || ns.CATEGORY_META.consonant;
@@ -1069,15 +1074,15 @@
     }
     if (idx < 0) return;
 
-    stack.index = idx;
     const card = getCardEl(sylIdx, slot);
-    if (card) {
-      card.classList.remove('anim-flip-next', 'anim-flip-prev');
-      void card.offsetWidth;
-      card.classList.add('anim-flip-next');
-    }
+    const oldSnap = cloneCardFace(card);
 
+    stack.index = idx;
     renderAll();
+
+    if (card) {
+      spawnPaperTurnOver(card, oldSnap);
+    }
     const item = currentStackItem(sylIdx, slot);
     const meta = ns.CATEGORY_META[item.cat] || ns.CATEGORY_META.consonant;
     ns.Audio.playPageFlip();
@@ -1308,17 +1313,138 @@
     });
   }
 
-  // ==================== Shuffle Actions ====================
-  function animateAllCards() {
+  // ==================== True 3D Spiral Paper Page-Turn Engine ====================
+  function isReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function cloneCardFace(card) {
+    if (!card) return null;
+    const clone = card.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.removeAttribute('tabindex');
+    clone.removeAttribute('role');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.classList.remove('is-speaking', 'is-holding', 'anim-flip-next', 'anim-flip-prev', 'anim-reveal-under');
+    clone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    return clone;
+  }
+
+  function cleanupGhostCap(stage) {
+    if (!stage) return;
+    stage.querySelectorAll('.flip-under-ghost').forEach(g => g.remove());
+    const ghosts = stage.querySelectorAll('.flip-page-ghost');
+    if (ghosts.length >= 3) {
+      ghosts[0].remove();
+    }
+  }
+
+  /**
+   * Forward flip (dir >= 0): OLD paper page lifts UP and flips ALL THE WAY OVER
+   * the top spiral rings to the back (0deg -> 182deg), revealing the NEW page underneath!
+   */
+  function spawnPaperTurnOver(card, oldSnap, delayMs) {
+    if (!card || !oldSnap || isReducedMotion()) return;
+    const stage = card.closest('.flip-card-stage');
+    if (!stage) return;
+    cleanupGhostCap(stage);
+
+    const delay = delayMs || 0;
+    card.classList.remove('anim-reveal-under');
+    void card.offsetWidth;
+    card.style.animationDelay = delay ? `${delay}ms` : '';
+    card.classList.add('anim-reveal-under');
+
+    const ghost = document.createElement('div');
+    ghost.className = 'flip-page-ghost flip-over-back';
+    ghost.setAttribute('aria-hidden', 'true');
+    if (delay) ghost.style.animationDelay = `${delay}ms`;
+
+    oldSnap.classList.add('flip-ghost-front');
+    const back = document.createElement('div');
+    back.className = 'flip-ghost-back';
+
+    ghost.appendChild(oldSnap);
+    ghost.appendChild(back);
+    stage.appendChild(ghost);
+
+    const remove = () => {
+      if (ghost.parentNode) ghost.remove();
+      card.style.animationDelay = '';
+    };
+    ghost.addEventListener('animationend', remove, { once: true });
+    setTimeout(remove, 580 + delay);
+  }
+
+  /**
+   * Backward flip (dir < 0): NEW paper page swings UP FROM BEHIND the top spiral rings
+   * and lands cleanly onto the stack (180deg -> 0deg) over the OLD page!
+   */
+  function spawnPaperTurnFromBack(card, oldSnap, delayMs) {
+    if (!card || isReducedMotion()) return;
+    const stage = card.closest('.flip-card-stage');
+    if (!stage) return;
+    cleanupGhostCap(stage);
+
+    const delay = delayMs || 0;
+    let underMask = null;
+    if (oldSnap) {
+      underMask = oldSnap;
+      underMask.classList.add('flip-under-ghost');
+      if (delay) underMask.style.animationDelay = `${delay}ms`;
+      stage.appendChild(underMask);
+    }
+
+    const newSnap = cloneCardFace(card);
+    if (!newSnap) {
+      if (underMask && underMask.parentNode) underMask.remove();
+      return;
+    }
+
+    const ghost = document.createElement('div');
+    ghost.className = 'flip-page-ghost flip-from-back';
+    ghost.setAttribute('aria-hidden', 'true');
+    if (delay) ghost.style.animationDelay = `${delay}ms`;
+
+    newSnap.classList.add('flip-ghost-front');
+    const back = document.createElement('div');
+    back.className = 'flip-ghost-back';
+
+    ghost.appendChild(newSnap);
+    ghost.appendChild(back);
+    stage.appendChild(ghost);
+
+    const remove = () => {
+      if (ghost.parentNode) ghost.remove();
+      if (underMask && underMask.parentNode) underMask.remove();
+    };
+    ghost.addEventListener('animationend', remove, { once: true });
+    setTimeout(remove, 580 + delay);
+  }
+
+  function captureAllCardSnapshots() {
+    const map = new Map();
+    el.syllablesStage.querySelectorAll('.flip-card').forEach(card => {
+      if (card.id) map.set(card.id, cloneCardFace(card));
+    });
+    return map;
+  }
+
+  function animateAllCardsTurnOver(snapshotMap) {
     el.syllablesStage.querySelectorAll('.flip-card').forEach((card, idx) => {
-      setTimeout(() => {
-        card.classList.remove('anim-flip-next', 'anim-flip-prev');
-        void card.offsetWidth;
-        card.classList.add('anim-flip-next');
-      }, Math.min(idx, 12) * 32);
+      const snap = snapshotMap && card.id ? snapshotMap.get(card.id) : null;
+      if (!snap) return;
+      spawnPaperTurnOver(card, snap, Math.min(idx, 12) * 45);
     });
   }
 
+  function animateAllCardsFromBack() {
+    el.syllablesStage.querySelectorAll('.flip-card').forEach((card, idx) => {
+      spawnPaperTurnFromBack(card, null, Math.min(idx, 12) * 45);
+    });
+  }
+
+  // ==================== Shuffle Actions ====================
   function shuffleRealWord() {
     state.vowelOverrides = null;
     const currentWord = getCurrentAnalysis().word;
@@ -1329,10 +1455,11 @@
       const pool = choices.length ? choices : list;
       if (pool.length) {
         const pick = pool[Math.floor(Math.random() * pool.length)];
+        const oldSnaps = captureAllCardSnapshots();
         applyMultiSyllablePattern(pick);
         buildStageDOM();
-        animateAllCards();
         renderAll(true);
+        animateAllCardsTurnOver(oldSnaps);
         ns.Audio.playPageFlip();
         ns.VFX.grandSpellExplosion(el.flipbookFrame, true);
         const res = getCurrentAnalysis();
@@ -1376,6 +1503,7 @@
       }
     }
 
+    const oldSnaps = captureAllCardSnapshots();
     if (matches.length) {
       let pool = matches;
       if (state.deckId === 'magic_e') {
@@ -1392,8 +1520,8 @@
       return;
     }
 
-    animateAllCards();
     renderAll(true);
+    animateAllCardsTurnOver(oldSnaps);
     ns.Audio.playPageFlip();
     ns.VFX.grandSpellExplosion(el.flipbookFrame, true);
     const res = getCurrentAnalysis();
@@ -1402,6 +1530,7 @@
 
   function shuffleAny() {
     state.vowelOverrides = null;
+    const oldSnaps = captureAllCardSnapshots();
     for (let s = 0; s < state.syllableCount; s++) {
       CORE_SLOTS.forEach(slot => {
         const stack = state.syllables[s][slot];
@@ -1413,8 +1542,8 @@
     if (state.showSlot4 && state.suffixStack.catFilter !== 'none' && state.suffixStack.deck.length > 1) {
       state.suffixStack.index = Math.floor(Math.random() * state.suffixStack.deck.length);
     }
-    animateAllCards();
     renderAll(true);
+    animateAllCardsTurnOver(oldSnaps);
     ns.Audio.playPageFlip();
     ns.VFX.burstAtElement(el.flipbookFrame, '#c084fc', 24);
   }
