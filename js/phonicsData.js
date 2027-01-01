@@ -544,7 +544,80 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     }
   ];
 
+  // ==================== COMPLETE ENGLISH IPA PHONEME DECK (48 Phonemes) ====================
+  // Recording these 48 IPA cards automatically powers ALL 318 flipbook cards, blends, & contextual morphs!
+  const IPA_GROUPS = [
+    { id: 'all',          label: '全部 (48)' },
+    { id: 'unvoiced',     label: '無聲子音 (9)' },
+    { id: 'voiced',       label: '有聲子音 (15)' },
+    { id: 'short_vowel',  label: '短母音／弱音 (7)' },
+    { id: 'long_vowel',   label: '長母音／雙母音 (9)' },
+    { id: 'r_vowel',      label: 'R 控制母音 (8)' }
+  ];
+
+  const IPA_DECK = [
+    // --- Unvoiced Consonants (9) ---
+    { id: 'p',  ipa: '/p/',  group: 'unvoiced', groupLabel: '無聲子音', spellings: 'p · pp',                       examples: 'pen, cup, apple',                  tip: '雙唇輕爆破吐氣，不震動聲帶' },
+    { id: 't',  ipa: '/t/',  group: 'unvoiced', groupLabel: '無聲子音', spellings: 't · tt · ght · -ed(清)',       examples: 'top, night, cooked',               tip: '舌尖輕彈上齒齦送氣，不帶母音' },
+    { id: 'k',  ipa: '/k/',  group: 'unvoiced', groupLabel: '無聲子音', spellings: 'k · c · ck · ch(希) · que',    examples: 'cat, school, matriarchal',         tip: '舌根輕頂軟顎爆破吐氣' },
+    { id: 'f',  ipa: '/f/',  group: 'unvoiced', groupLabel: '無聲子音', spellings: 'f · ff · ph',                  examples: 'fan, cliff, phone',                tip: '上齒輕觸下唇吹氣' },
+    { id: 'th', ipa: '/θ/',  group: 'unvoiced', groupLabel: '無聲子音', spellings: 'th(無聲)',                     examples: 'thin, bath, think',                tip: '舌尖輕夾上下齒間吹氣，不震動' },
+    { id: 's',  ipa: '/s/',  group: 'unvoiced', groupLabel: '無聲子音', spellings: 's · ss · c(e/i/y) · ce · ps',  examples: 'sun, city, grass',                 tip: '細長嘶嘶氣音，不震動聲帶' },
+    { id: 'sh', ipa: '/ʃ/',  group: 'unvoiced', groupLabel: '無聲子音', spellings: 'sh · ch(法) · c/t/s(ia/io)',   examples: 'ship, chef, station, special',     tip: '圓唇安靜噓聲，不震動聲帶' },
+    { id: 'ch', ipa: '/tʃ/', group: 'unvoiced', groupLabel: '無聲子音', spellings: 'ch · tch · t(ure/u)',          examples: 'chip, watch, nature, actual',      tip: '短促清脆的 /t/+/ʃ/ 塞擦音' },
+    { id: 'h',  ipa: '/h/',  group: 'unvoiced', groupLabel: '無聲子音', spellings: 'h',                            examples: 'hat, hero, home',                  tip: '輕柔呵氣聲，不震動聲帶' },
+
+    // --- Voiced Consonants (15) ---
+    { id: 'b',  ipa: '/b/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'b · bb',                         examples: 'bat, web, rabbit',                 tip: '雙唇輕震爆破，收尾乾淨短促' },
+    { id: 'd',  ipa: '/d/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'd · dd · -ed(濁)',               examples: 'dog, red, played',                 tip: '舌尖輕彈震動，收尾短促不拖長' },
+    { id: 'g',  ipa: '/ɡ/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'g · gg · gh · gu · gue',         examples: 'go, ghost, big',                   tip: '舌根輕震爆破，收尾乾淨' },
+    { id: 'v',  ipa: '/v/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'v · ve',                         examples: 'van, love, five',                  tip: '上齒輕咬下唇並震動聲帶' },
+    { id: 'dh', ipa: '/ð/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'th(有聲) · the',                 examples: 'this, mother, bathe',              tip: '舌尖輕夾齒間並震動聲帶' },
+    { id: 'z',  ipa: '/z/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'z · zz · ze · -s(濁)',           examples: 'zip, buzz, dogs',                  tip: '蜜蜂嗡嗡震動摩擦音' },
+    { id: 'zh', ipa: '/ʒ/',  group: 'voiced', groupLabel: '有聲子音', spellings: 's(u/ure/io)',                    examples: 'usual, measure, television',       tip: '/ʃ/ 加上聲帶震動（濁顎摩擦音）' },
+    { id: 'j',  ipa: '/dʒ/', group: 'voiced', groupLabel: '有聲子音', spellings: 'j · dge · g(e/i/y) · d(u)',      examples: 'jam, magic, bridge, gradually',    tip: '/tʃ/ 加上聲帶震動，收尾乾淨' },
+    { id: 'm',  ipa: '/m/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'm · mm · mb · mn',               examples: 'map, lamb, autumn',                tip: '閉唇鼻腔共鳴「嗯～」' },
+    { id: 'n',  ipa: '/n/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'n · nn · kn · gn · pn',          examples: 'net, knight, gnome',               tip: '舌尖抵上齒齦鼻音' },
+    { id: 'ng', ipa: '/ŋ/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'ng · n(k)',                      examples: 'ring, song, pink',                 tip: '舌根後鼻音，不帶 /g/ 爆破' },
+    { id: 'l',  ipa: '/l/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'l · ll',                         examples: 'lip, bell, lamp',                  tip: '舌尖抵上齒齦兩側送出有聲氣流' },
+    { id: 'r',  ipa: '/r/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'r · rr · wr · rh',               examples: 'red, write, rhythm',               tip: '微圓唇捲舌，舌尖不碰上顎' },
+    { id: 'w',  ipa: '/w/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'w · wh',                         examples: 'wet, whale, wind',                 tip: '圓唇滑音，短促不拖長' },
+    { id: 'y',  ipa: '/j/',  group: 'voiced', groupLabel: '有聲子音', spellings: 'y(開頭)',                        examples: 'yes, yellow, yard',                tip: '舌面抬高滑音 /j/' },
+
+    // --- Short Vowels & Schwa (7) ---
+    { id: 'a_short',  ipa: '/æ/',  group: 'short_vowel', groupLabel: '短母音',   spellings: 'a(短)',                        examples: 'cat, apple, map',                  tip: '嘴角向兩側張大「蝴蝶音」' },
+    { id: 'e_short',  ipa: '/ɛ/',  group: 'short_vowel', groupLabel: '短母音',   spellings: 'e(短)',                        examples: 'bed, pen, red',                    tip: '自然微張短促的 /ɛ/' },
+    { id: 'i_short',  ipa: '/ɪ/',  group: 'short_vowel', groupLabel: '短母音',   spellings: 'i(短) · y(字中)',              examples: 'sit, pig, gym',                    tip: '放鬆短促的 /ɪ/（非長音 /iː/）' },
+    { id: 'o_short',  ipa: '/ɑː/', group: 'short_vowel', groupLabel: '短母音',   spellings: 'o(短)',                        examples: 'hot, box, fox',                    tip: '下巴放鬆張開低母音 /ɑ/' },
+    { id: 'u_short',  ipa: '/ʌ/',  group: 'short_vowel', groupLabel: '短母音',   spellings: 'u(短)',                        examples: 'cup, sun, bus',                    tip: '嘴型放鬆短促的重讀「阿」' },
+    { id: 'oo_short', ipa: '/ʊ/',  group: 'short_vowel', groupLabel: '短母音',   spellings: 'oo(短) · u(短)',               examples: 'book, foot, put',                  tip: '微圓唇放鬆短促 /ʊ/' },
+    { id: 'schwa',    ipa: '/ə/',  group: 'short_vowel', groupLabel: '弱化母音', spellings: '非重音 a/e/i/o/u · ia/io',     examples: 'banana, signature, matriarchal',   tip: '極輕極放鬆的弱化「ㄜ」音，英文最常見！' },
+
+    // --- Long Vowels & Diphthongs (9) ---
+    { id: 'a_long',  ipa: '/eɪ/', group: 'long_vowel', groupLabel: '長母音', spellings: 'a_e · ai · ay · eigh · ei',      examples: 'cake, rain, play, eight',          tip: '從 /e/ 滑向 /ɪ/ 的長 A 音' },
+    { id: 'e_long',  ipa: '/iː/', group: 'long_vowel', groupLabel: '長母音', spellings: 'e_e · ee · ea · -y(字尾)',       examples: 'tree, sea, happy',                 tip: '嘴角微微笑拉長的 /iː/' },
+    { id: 'i_long',  ipa: '/aɪ/', group: 'long_vowel', groupLabel: '長母音', spellings: 'i_e · igh · ie · -y',            examples: 'time, knight, pie, fly',           tip: '從 /a/ 滑向 /ɪ/ 的長 I 音' },
+    { id: 'o_long',  ipa: '/oʊ/', group: 'long_vowel', groupLabel: '長母音', spellings: 'o_e · oa · ow · oe',             examples: 'home, boat, snow',                 tip: '嘴唇收圓滑動的長 O 音' },
+    { id: 'oo_long', ipa: '/uː/', group: 'long_vowel', groupLabel: '長母音', spellings: 'oo(長) · ew · ue · ui',          examples: 'moon, blue, new, fruit',           tip: '圓唇向前嘟起的長 /uː/' },
+    { id: 'u_long',  ipa: '/juː/',group: 'long_vowel', groupLabel: '長母音', spellings: 'u_e · eu',                       examples: 'cube, music, cute',                tip: '帶 /j/ 滑音的長 U（you）' },
+    { id: 'aw',      ipa: '/ɔː/', group: 'long_vowel', groupLabel: '長母音', spellings: 'aw · au · augh · al',            examples: 'saw, autumn, caught, ball',        tip: '圓唇低長音 /ɔː/' },
+    { id: 'oi',      ipa: '/ɔɪ/', group: 'long_vowel', groupLabel: '雙母音', spellings: 'oi · oy',                        examples: 'coin, boy, joy',                   tip: '從 /ɔ/ 滑向 /ɪ/' },
+    { id: 'ow',      ipa: '/aʊ/', group: 'long_vowel', groupLabel: '雙母音', spellings: 'ou · ow',                        examples: 'cloud, cow, house',                tip: '從 /a/ 滑向 /ʊ/' },
+
+    // --- R-Controlled Vowels (8) ---
+    { id: 'ar',  ipa: '/ɑːr/',  group: 'r_vowel', groupLabel: 'R 控制母音', spellings: 'ar',                   examples: 'car, star, park',      tip: '張口 /ɑ/ 接捲舌 /r/' },
+    { id: 'er',  ipa: '/ɜːr/',  group: 'r_vowel', groupLabel: 'R 控制母音', spellings: 'er · ir · ur · yr',    examples: 'her, bird, fur',       tip: '自然中舌捲舌 /ɜːr/' },
+    { id: 'or',  ipa: '/ɔːr/',  group: 'r_vowel', groupLabel: 'R 控制母音', spellings: 'or · oar · oor · ore', examples: 'fork, boat, more',     tip: '圓唇 /ɔ/ 接捲舌 /r/' },
+    { id: 'air', ipa: '/ɛər/',  group: 'r_vowel', groupLabel: 'R 控制母音', spellings: 'air · are',            examples: 'chair, care, fair',    tip: '/ɛ/ 滑向捲舌 /ər/' },
+    { id: 'ear', ipa: '/ɪər/',  group: 'r_vowel', groupLabel: 'R 控制母音', spellings: 'ear · eer · ere',      examples: 'hear, deer, here',     tip: '/ɪ/ 滑向捲舌 /ər/' },
+    { id: 'ire', ipa: '/aɪər/', group: 'r_vowel', groupLabel: 'R 控制母音', spellings: 'ire · yre',            examples: 'fire, wire, tire',     tip: '/aɪ/ 滑向捲舌 /ər/' },
+    { id: 'our', ipa: '/aʊər/', group: 'r_vowel', groupLabel: 'R 控制母音', spellings: 'our',                  examples: 'hour, sour, flour',    tip: '/aʊ/ 滑向捲舌 /ər/' },
+    { id: 'ure', ipa: '/jʊər/', group: 'r_vowel', groupLabel: 'R 控制母音', spellings: 'ure',                  examples: 'pure, cure',           tip: '/jʊ/ 滑向捲舌 /ər/' }
+  ];
+
   ns.CATEGORY_META = CATEGORY_META;
+  ns.IPA_GROUPS = IPA_GROUPS;
+  ns.IPA_DECK = IPA_DECK;
   ns.SLOTS = {
     beginning: BEGINNING,
     middle: MIDDLE,

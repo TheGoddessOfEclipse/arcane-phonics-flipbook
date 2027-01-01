@@ -180,10 +180,19 @@ window.ArcanePhonics = window.ArcanePhonics || {};
 
   /**
    * Plays a single crisp atomic English phoneme!
-   * Returns a Promise resolving right after the phoneme completes.
+   * Priority #1: If teacher recorded this IPA phoneme (`p:<id>`) in the IPA Studio,
+   *              play the teacher's trimmed recording immediately!
+   * Priority #2: Pure Web Audio acoustic phoneme synthesizer / clean vowel TTS fallback.
    */
-  function playAtomicPhoneme(id) {
-    if (!settings.voiceEnabled) return Promise.resolve();
+  async function playAtomicPhoneme(id, opts) {
+    if (!settings.voiceEnabled) return;
+    const skipCustom = Boolean(opts && opts.skipCustom);
+    const tightBlend = Boolean(opts && opts.tightBlend);
+    if (!skipCustom && ns.Recorder && ns.Recorder.hasVoice('p:' + id)) {
+      const played = await ns.Recorder.playVoice('p:' + id, { tightBlend });
+      if (played) return;
+    }
+
     const ctx = ensureAudioCtx();
 
     // Scale durations inversely with speech rate (0.9x default)
@@ -265,6 +274,15 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       });
       playNoiseBurst(ctx, { duration: 0.20, freq: 5200, q: 1.2, gain: 0.08, attack: 0.02, sustainEnd: 0.12 });
       return waitMs(235);
+    }
+    if (id === 'zh' && ctx) {
+      // Voiced palatal fricative /ʒ/ (measure, treasure, usual, vision)
+      playFormantSound(ctx, {
+        duration: 0.24, gain: 0.36, pitchStart: 0.95, pitchEnd: 0.88,
+        formants: [{ f: 280, q: 4.2, g: 1.0 }, { f: 1850, q: 5.2, g: 0.28 }]
+      });
+      playNoiseBurst(ctx, { duration: 0.23, freq: 3000, q: 1.8, gain: 0.22, attack: 0.025, sustainEnd: 0.15 });
+      return waitMs(255);
     }
 
     // ---- 4. VOICED STOPS & AFFRICATE (/b/, /d/, /g/, /dʒ/) — Crisp, clipped, NO heavy "boo/doo"! ----
@@ -552,6 +570,46 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     ple: ['p', 'u_short', 'l'], tle: ['t', 'u_short', 'l'], zle: ['z', 'u_short', 'l'],
     stle: ['s', 'u_short', 'l']
   };
+
+  // Multi-phoneme IPA decompositions for derivational suffixes when teacher recorded IPA pack
+  const SUFFIX_IPA_SEQS = {
+    ful: ['f', 'oo_short', 'l'],
+    less: ['l', 'e_short', 's'],
+    ness: ['n', 'e_short', 's'],
+    ment: ['m', 'e_short', 'n', 't'],
+    al: ['schwa', 'l'],
+    ous: ['schwa', 's'],
+    tion: ['sh', 'schwa', 'n'],
+    sion: ['zh', 'schwa', 'n'],
+    ture: ['ch', 'er'],
+    ship: ['sh', 'i_short', 'p'],
+    hood: ['h', 'oo_short', 'd'],
+    ward: ['w', 'er', 'd']
+  };
+
+  function hasAllIpaVoices(seq) {
+    if (!ns.Recorder || !Array.isArray(seq) || !seq.length) return false;
+    return seq.every(id => ns.Recorder.hasVoice('p:' + id));
+  }
+
+  function hasAnyCustomVoiceForCard(item, contextualOverride) {
+    if (!ns.Recorder || !item || !item.text) return false;
+    const voiceKey = ns.Recorder.getVoiceKey(item, contextualOverride);
+    const fallbackKey = contextualOverride && contextualOverride.voiceFallback;
+    if ((voiceKey && ns.Recorder.hasVoice(voiceKey)) || (fallbackKey && ns.Recorder.hasVoice(fallbackKey))) {
+      return true;
+    }
+    const text = item.text.toLowerCase();
+    if (item.cat === 'suffix' && SUFFIX_IPA_SEQS[text]) {
+      return hasAllIpaVoices(SUFFIX_IPA_SEQS[text]);
+    }
+    const seq = resolvePhonemeSequence(item, contextualOverride);
+    return hasAllIpaVoices(seq);
+  }
+
+  function playDefaultPhoneme(id) {
+    return playAtomicPhoneme(id, { skipCustom: true });
+  }
 
   // Multi-syllable derivational suffixes that English TTS already speaks cleanly as real morphemes
   const TTS_SUFFIX_WORDS = {
@@ -921,16 +979,23 @@ window.ArcanePhonics = window.ArcanePhonics || {};
 
     const text = item.text.toLowerCase();
 
-    // Multi-syllable derivational suffixes (e.g. -ful, -less, -tion, -ture)
+    // Multi-syllable derivational suffixes (use teacher IPA recordings if all phonemes are recorded, else clean TTS)
     if (item.cat === 'suffix' && TTS_SUFFIX_WORDS[text]) {
-      await speakText(TTS_SUFFIX_WORDS[text], { rate: settings.rate * 0.96 });
+      if (SUFFIX_IPA_SEQS[text] && hasAllIpaVoices(SUFFIX_IPA_SEQS[text])) {
+        const sSeq = SUFFIX_IPA_SEQS[text];
+        for (let i = 0; i < sSeq.length; i++) {
+          await playAtomicPhoneme(sSeq[i], { tightBlend: true });
+        }
+      } else {
+        await speakText(TTS_SUFFIX_WORDS[text], { rate: settings.rate * 0.96 });
+      }
       return;
     }
 
     const seq = resolvePhonemeSequence(item, contextualOverride);
     if (seq.length) {
       for (let i = 0; i < seq.length; i++) {
-        await playAtomicPhoneme(seq[i]);
+        await playAtomicPhoneme(seq[i], { tightBlend: isBlending || seq.length > 1 });
       }
     } else if (text) {
       // Smart fallback for custom user-added graphemes not in built-in map
@@ -969,6 +1034,9 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     speakGrapheme,
     speakFullWord,
     playAtomicPhoneme,
+    playDefaultPhoneme,
+    resolvePhonemeSequence,
+    hasAnyCustomVoiceForCard,
     getVoices: () => cachedVoices.length ? cachedVoices : loadVoices(),
     onVoicesReady: fn => {
       voiceListeners.push(fn);

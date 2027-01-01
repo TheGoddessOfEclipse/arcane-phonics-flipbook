@@ -198,7 +198,37 @@
     recToggleLabel: document.getElementById('rec-toggle-label'),
     btnRecPreview: document.getElementById('btn-rec-preview'),
     btnRecSave: document.getElementById('btn-rec-save'),
-    btnRecDelete: document.getElementById('btn-rec-delete')
+    btnRecDelete: document.getElementById('btn-rec-delete'),
+
+    // 48-IPA Phoneme Flip-Card Studio modal
+    btnIpaStudio: document.getElementById('btn-ipa-studio'),
+    ipaBtnCount: document.getElementById('ipa-btn-count'),
+    ipaStudioModal: document.getElementById('ipa-studio-modal'),
+    ipaStudioClose: document.getElementById('ipa-studio-close'),
+    ipaProgressText: document.getElementById('ipa-progress-text'),
+    ipaProgressFill: document.getElementById('ipa-progress-fill'),
+    btnIpaJumpUnrecorded: document.getElementById('btn-ipa-jump-unrecorded'),
+    ipaGroupTabs: document.getElementById('ipa-group-tabs'),
+    btnIpaPrev: document.getElementById('btn-ipa-prev'),
+    btnIpaNext: document.getElementById('btn-ipa-next'),
+    ipaDeckCard: document.getElementById('ipa-deck-card'),
+    ipaCardGroup: document.getElementById('ipa-card-group'),
+    ipaCardBadge: document.getElementById('ipa-card-badge'),
+    ipaCardSymbol: document.getElementById('ipa-card-symbol'),
+    ipaCardSpellings: document.getElementById('ipa-card-spellings'),
+    ipaCardExamples: document.getElementById('ipa-card-examples'),
+    ipaCardTip: document.getElementById('ipa-card-tip'),
+    btnIpaPlayRef: document.getElementById('btn-ipa-play-ref'),
+    ipaWaveBox: document.getElementById('ipa-wave-box'),
+    ipaWaveform: document.getElementById('ipa-waveform'),
+    ipaTimer: document.getElementById('ipa-timer'),
+    ipaStatus: document.getElementById('ipa-status'),
+    btnIpaRecToggle: document.getElementById('btn-ipa-rec-toggle'),
+    ipaRecToggleLabel: document.getElementById('ipa-rec-toggle-label'),
+    btnIpaRecPreview: document.getElementById('btn-ipa-rec-preview'),
+    btnIpaRecSave: document.getElementById('btn-ipa-rec-save'),
+    btnIpaRecDelete: document.getElementById('btn-ipa-rec-delete'),
+    ipaMatrixGrid: document.getElementById('ipa-matrix-grid')
   };
 
   // ==================== Stack Helpers ====================
@@ -855,14 +885,11 @@
     letterEl.classList.toggle('len-3', displayText.length === 3);
     letterEl.classList.toggle('len-4', displayText.length >= 4);
 
-    // Show microphone indicator badge if teacher has recorded a custom voice (or fallback morphed voice)
+    // Show microphone indicator badge if teacher has recorded this card OR all of its IPA phonemes!
     if (ns.Recorder) {
-      const voiceKey = ns.Recorder.getVoiceKey(item, contextual);
-      const fallbackKey = contextual && contextual.voiceFallback;
-      const hasAnyVoice = Boolean(
-        (voiceKey && ns.Recorder.hasVoice(voiceKey)) ||
-        (fallbackKey && ns.Recorder.hasVoice(fallbackKey))
-      );
+      const hasAnyVoice = (ns.Audio && ns.Audio.hasAnyCustomVoiceForCard)
+        ? ns.Audio.hasAnyCustomVoiceForCard(item, contextual)
+        : false;
       card.classList.toggle('has-custom-voice', hasAnyVoice);
     }
   }
@@ -2110,9 +2137,374 @@
     }
   }
 
+  // ==================== Complete 48-IPA Phoneme Flip-Card Studio ====================
+  const ipaUI = {
+    group: 'all',
+    index: 0,
+    pendingBlob: null,
+    pendingBuffer: null,
+    pendingDuration: 0,
+    analyser: null,
+    rafId: null,
+    timerInterval: null,
+    startTime: 0
+  };
+
+  function getFilteredIpaDeck() {
+    const deck = ns.IPA_DECK || [];
+    if (ipaUI.group === 'all') return deck;
+    return deck.filter(item => item.group === ipaUI.group);
+  }
+
+  function getCurrentIpaEntry() {
+    const list = getFilteredIpaDeck();
+    if (!list.length) return null;
+    if (ipaUI.index < 0 || ipaUI.index >= list.length) ipaUI.index = 0;
+    return list[ipaUI.index];
+  }
+
+  function getRecordedIpaCount() {
+    const deck = ns.IPA_DECK || [];
+    if (!ns.Recorder) return 0;
+    let c = 0;
+    deck.forEach(entry => {
+      if (ns.Recorder.hasVoice('p:' + entry.id)) c++;
+    });
+    return c;
+  }
+
+  function stopIpaWaveLoop() {
+    if (ipaUI.rafId) {
+      cancelAnimationFrame(ipaUI.rafId);
+      ipaUI.rafId = null;
+    }
+    if (ipaUI.timerInterval) {
+      clearInterval(ipaUI.timerInterval);
+      ipaUI.timerInterval = null;
+    }
+  }
+
+  function drawIpaIdleWave() {
+    const c = el.ipaWaveform;
+    if (!c) return;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    g.strokeStyle = 'rgba(201, 180, 137, 0.28)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(0, c.height / 2);
+    g.lineTo(c.width, c.height / 2);
+    g.stroke();
+  }
+
+  function drawIpaLiveWave() {
+    const c = el.ipaWaveform;
+    if (!c || !ipaUI.analyser) return;
+    const g = c.getContext('2d');
+    const data = new Uint8Array(ipaUI.analyser.fftSize);
+    const loop = () => {
+      if (!ipaUI.analyser) return;
+      ipaUI.analyser.getByteTimeDomainData(data);
+      g.clearRect(0, 0, c.width, c.height);
+      g.strokeStyle = '#e0c389';
+      g.lineWidth = 2;
+      g.beginPath();
+      const slice = c.width / data.length;
+      for (let i = 0; i < data.length; i++) {
+        const y = (data[i] / 128.0) * (c.height / 2);
+        if (i === 0) g.moveTo(0, y);
+        else g.lineTo(i * slice, y);
+      }
+      g.stroke();
+      ipaUI.rafId = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+
+  function setIpaStatus(msg, cls) {
+    if (!el.ipaStatus) return;
+    el.ipaStatus.textContent = msg;
+    el.ipaStatus.className = 'rec-status' + (cls ? ' ' + cls : '');
+  }
+
+  function syncIpaStudioButtons() {
+    const entry = getCurrentIpaEntry();
+    const isRec = Boolean(ns.Recorder && ns.Recorder.isRecording());
+    const hasSaved = Boolean(entry && ns.Recorder && ns.Recorder.hasVoice('p:' + entry.id));
+    const hasPending = Boolean(ipaUI.pendingBlob);
+
+    if (el.ipaWaveBox) el.ipaWaveBox.classList.toggle('is-recording', isRec);
+    if (el.btnIpaRecToggle) el.btnIpaRecToggle.classList.toggle('is-recording', isRec);
+    if (el.ipaRecToggleLabel) {
+      el.ipaRecToggleLabel.textContent = isRec ? '⏹️ 停止錄音' : (hasPending ? '🎙️ 重新錄音' : '🎙️ 開始錄音');
+    }
+    if (el.btnIpaRecPreview) el.btnIpaRecPreview.disabled = isRec || (!hasPending && !hasSaved);
+    if (el.btnIpaRecSave) el.btnIpaRecSave.disabled = isRec || !hasPending;
+    if (el.btnIpaRecDelete) el.btnIpaRecDelete.hidden = !hasSaved || isRec;
+    if (el.btnIpaPrev) el.btnIpaPrev.disabled = isRec;
+    if (el.btnIpaNext) el.btnIpaNext.disabled = isRec;
+  }
+
+  function renderIpaStudio(slideDir) {
+    if (!el.ipaStudioModal) return;
+    const allDeck = ns.IPA_DECK || [];
+    const list = getFilteredIpaDeck();
+    const entry = getCurrentIpaEntry();
+    if (!entry) return;
+
+    const total = allDeck.length;
+    const done = getRecordedIpaCount();
+    if (el.ipaProgressText) el.ipaProgressText.textContent = `已錄製 ${done} / ${total} 個英文 IPA 音標`;
+    if (el.ipaProgressFill) el.ipaProgressFill.style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
+
+    // Render group filter tabs
+    if (el.ipaGroupTabs) {
+      el.ipaGroupTabs.innerHTML = '';
+      (ns.IPA_GROUPS || []).forEach(grp => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cat-tab' + (ipaUI.group === grp.id ? ' active' : '');
+        btn.textContent = grp.label;
+        btn.addEventListener('click', () => {
+          if (ns.Recorder && ns.Recorder.isRecording()) return;
+          ipaUI.group = grp.id;
+          ipaUI.index = 0;
+          ipaUI.pendingBlob = null;
+          drawIpaIdleWave();
+          renderIpaStudio(1);
+        });
+        el.ipaGroupTabs.appendChild(btn);
+      });
+    }
+
+    // Active IPA card details
+    const hasSaved = Boolean(ns.Recorder && ns.Recorder.hasVoice('p:' + entry.id));
+    if (el.ipaCardGroup) el.ipaCardGroup.textContent = `${entry.groupLabel} · ${ipaUI.index + 1} / ${list.length}`;
+    if (el.ipaCardBadge) {
+      el.ipaCardBadge.textContent = hasSaved ? '🎙️ 已錄製' : '預設音訊';
+      el.ipaCardBadge.className = 'ipa-card-badge ' + (hasSaved ? 'custom' : 'default');
+    }
+    if (el.ipaCardSymbol) el.ipaCardSymbol.textContent = entry.ipa;
+    if (el.ipaCardSpellings) el.ipaCardSpellings.textContent = `適用字母：${entry.spellings}`;
+    if (el.ipaCardExamples) el.ipaCardExamples.textContent = `例字：${entry.examples}`;
+    if (el.ipaCardTip) el.ipaCardTip.textContent = entry.tip;
+
+    if (slideDir && el.ipaDeckCard) {
+      el.ipaDeckCard.classList.remove('anim-ipa-next', 'anim-ipa-prev');
+      void el.ipaDeckCard.offsetWidth;
+      el.ipaDeckCard.classList.add(slideDir > 0 ? 'anim-ipa-next' : 'anim-ipa-prev');
+    }
+
+    // Render quick-jump matrix pills for current group
+    if (el.ipaMatrixGrid) {
+      el.ipaMatrixGrid.innerHTML = '';
+      list.forEach((item, idx) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        const isRecDone = Boolean(ns.Recorder && ns.Recorder.hasVoice('p:' + item.id));
+        pill.className = 'ipa-pill' + (isRecDone ? ' recorded' : '') + (idx === ipaUI.index ? ' active' : '');
+        pill.textContent = item.ipa;
+        pill.title = `${item.ipa} (${item.spellings})`;
+        pill.addEventListener('click', () => {
+          if (ns.Recorder && ns.Recorder.isRecording()) return;
+          const dir = idx >= ipaUI.index ? 1 : -1;
+          ipaUI.index = idx;
+          ipaUI.pendingBlob = null;
+          el.ipaTimer.textContent = '0.0s';
+          drawIpaIdleWave();
+          setIpaStatus(`已切換至 ${item.ipa}，點擊卡片可聽聲音，按「開始錄音」錄製此音標`);
+          ns.Audio.playPageFlip();
+          renderIpaStudio(dir);
+        });
+        el.ipaMatrixGrid.appendChild(pill);
+      });
+    }
+
+    syncIpaStudioButtons();
+  }
+
+  function stepIpaCard(dir) {
+    if (ns.Recorder && ns.Recorder.isRecording()) return;
+    const list = getFilteredIpaDeck();
+    if (!list.length) return;
+    ipaUI.index = (ipaUI.index + dir + list.length) % list.length;
+    ipaUI.pendingBlob = null;
+    ipaUI.pendingBuffer = null;
+    ipaUI.pendingDuration = 0;
+    if (el.ipaTimer) el.ipaTimer.textContent = '0.0s';
+    drawIpaIdleWave();
+    ns.Audio.playPageFlip();
+    const nextEntry = getCurrentIpaEntry();
+    setIpaStatus(`目前音標：${nextEntry ? nextEntry.ipa : ''} — 準備好即可按下「開始錄音」`);
+    renderIpaStudio(dir);
+  }
+
+  function jumpToNextUnrecordedIpa() {
+    if (ns.Recorder && ns.Recorder.isRecording()) return;
+    const list = getFilteredIpaDeck();
+    if (!list.length || !ns.Recorder) return;
+    for (let step = 1; step <= list.length; step++) {
+      const idx = (ipaUI.index + step) % list.length;
+      if (!ns.Recorder.hasVoice('p:' + list[idx].id)) {
+        ipaUI.index = idx;
+        ipaUI.pendingBlob = null;
+        if (el.ipaTimer) el.ipaTimer.textContent = '0.0s';
+        drawIpaIdleWave();
+        ns.Audio.playPageFlip();
+        setIpaStatus(`跳至未錄音標：${list[idx].ipa}（${list[idx].spellings}）`);
+        renderIpaStudio(1);
+        return;
+      }
+    }
+    ns.Audio.playSpellSuccess();
+    setIpaStatus('🎉 此分類的全部 IPA 音標都已經錄製完成！', 'is-ok');
+  }
+
+  function openIpaStudio() {
+    if (!el.ipaStudioModal) return;
+    ipaUI.pendingBlob = null;
+    ipaUI.pendingBuffer = null;
+    ipaUI.pendingDuration = 0;
+    if (el.ipaTimer) el.ipaTimer.textContent = '0.0s';
+    drawIpaIdleWave();
+    setIpaStatus('點擊卡片可試聽目前發音，按下「開始錄音」後存檔即自動翻下一張！');
+    renderIpaStudio(0);
+    el.ipaStudioModal.classList.add('open');
+    el.ipaStudioModal.setAttribute('aria-hidden', 'false');
+    ns.Audio.playDrawerOpen();
+  }
+
+  async function closeIpaStudio() {
+    if (!el.ipaStudioModal) return;
+    stopIpaWaveLoop();
+    if (ns.Recorder && ns.Recorder.isRecording()) {
+      await ns.Recorder.stopCapture();
+    }
+    if (ns.Recorder) ns.Recorder.stopVoicePlayback();
+    ipaUI.pendingBlob = null;
+    el.ipaStudioModal.classList.remove('open');
+    el.ipaStudioModal.setAttribute('aria-hidden', 'true');
+  }
+
+  async function handleIpaToggleRecord() {
+    if (!ns.Recorder) return;
+    const entry = getCurrentIpaEntry();
+    if (!entry) return;
+
+    if (ns.Recorder.isRecording()) {
+      stopIpaWaveLoop();
+      setIpaStatus('✨ 正在自動去靜音與消除雜音…');
+      const result = await ns.Recorder.stopCapture();
+      drawIpaIdleWave();
+      if (result && result.blob) {
+        ipaUI.pendingBlob = result.blob;
+        ipaUI.pendingBuffer = result.buffer || null;
+        ipaUI.pendingDuration = result.duration || 0;
+        const durLabel = ipaUI.pendingDuration ? `（${ipaUI.pendingDuration.toFixed(2)} 秒）` : '';
+        setIpaStatus(`✅ ${entry.ipa} 錄製完成${durLabel}！滿意請按「儲存並翻下一張 →」`, 'is-ok');
+        ns.Recorder.playBlob(ipaUI.pendingBlob, ipaUI.pendingBuffer);
+      } else {
+        setIpaStatus('沒有錄到聲音，請再試一次。', 'is-error');
+      }
+      syncIpaStudioButtons();
+      return;
+    }
+
+    try {
+      ipaUI.pendingBlob = null;
+      ns.Audio.stopSpeech();
+      ns.Recorder.stopVoicePlayback();
+
+      const { analyser } = await ns.Recorder.startCapture({
+        maxMs: 4000,
+        onAutoStop: () => {
+          if (ns.Recorder.isRecording()) handleIpaToggleRecord();
+        }
+      });
+
+      ipaUI.analyser = analyser;
+      ipaUI.startTime = Date.now();
+      if (el.ipaTimer) el.ipaTimer.textContent = '0.0s';
+      ipaUI.timerInterval = setInterval(() => {
+        if (el.ipaTimer) el.ipaTimer.textContent = ((Date.now() - ipaUI.startTime) / 1000).toFixed(1) + 's';
+      }, 100);
+
+      if (analyser) drawIpaLiveWave();
+      setIpaStatus(`🔴 錄音中… 請清晰唸出 ${entry.ipa}（例如 ${entry.examples.split(',')[0].trim()}），唸完按「停止錄音」`);
+      syncIpaStudioButtons();
+    } catch (err) {
+      stopIpaWaveLoop();
+      drawIpaIdleWave();
+      setIpaStatus('⚠️ 無法啟動麥克風，請允許瀏覽器麥克風權限後再試一次。', 'is-error');
+      syncIpaStudioButtons();
+    }
+  }
+
+  async function handleIpaSaveAndNext() {
+    const entry = getCurrentIpaEntry();
+    if (!entry || !ipaUI.pendingBlob || !ns.Recorder) return;
+
+    const saveKey = 'p:' + entry.id;
+    const saveBlob = ipaUI.pendingBlob;
+    const saveDur = ipaUI.pendingDuration || 0;
+    const nowTs = Date.now();
+
+    try {
+      await ns.Recorder.saveVoice(saveKey, saveBlob, saveDur, nowTs);
+      ipaUI.pendingBlob = null;
+      ipaUI.pendingBuffer = null;
+      ipaUI.pendingDuration = 0;
+
+      updateVoicePackCountUI();
+      renderAll();
+
+      // Upload to Firebase in background without blocking smooth card-to-card flipping!
+      if (ns.FirebaseSync && ns.FirebaseSync.isReady()) {
+        ns.FirebaseSync.uploadVoice(saveKey, saveBlob, saveDur, nowTs);
+      }
+
+      const done = getRecordedIpaCount();
+      const total = (ns.IPA_DECK || []).length;
+      if (done >= total) {
+        ns.Audio.playSpellSuccess();
+        ns.VFX.grandSpellExplosion(el.ipaDeckCard, true);
+        renderIpaStudio(0);
+        setIpaStatus(`🎉 太強了！全部 ${total}/${total} 個英文 IPA 音標已錄製完成並同步至雲端！`, 'is-ok');
+      } else {
+        ns.Audio.playRuneTap(2);
+        ns.VFX.burstAtElement(el.ipaDeckCard, '#e0c389', 14);
+        stepIpaCard(1);
+        setIpaStatus(`✅ 已儲存 ${entry.ipa} 並同步雲端！已自動翻到下一張（進度 ${done}/${total}）`, 'is-ok');
+      }
+    } catch (err) {
+      setIpaStatus('⚠️ 儲存失敗，請重試。', 'is-error');
+    }
+  }
+
+  async function handleIpaDelete() {
+    const entry = getCurrentIpaEntry();
+    if (!entry || !ns.Recorder) return;
+    const delKey = 'p:' + entry.id;
+    await ns.Recorder.deleteVoice(delKey);
+    ipaUI.pendingBlob = null;
+    updateVoicePackCountUI();
+    renderAll();
+    renderIpaStudio(0);
+    setIpaStatus(`已刪除 ${entry.ipa} 的自訂錄音，恢復為預設音訊`);
+    if (ns.FirebaseSync && ns.FirebaseSync.isReady()) {
+      ns.FirebaseSync.deleteCloudVoice(delKey);
+    }
+  }
+
   function updateVoicePackCountUI() {
     if (el.voicePackCount && ns.Recorder) {
-      el.voicePackCount.textContent = `已錄製 ${ns.Recorder.getVoiceCount()} 個字卡`;
+      el.voicePackCount.textContent = `已錄製 ${ns.Recorder.getVoiceCount()} 個語音（含 IPA ${getRecordedIpaCount()}/${(ns.IPA_DECK || []).length}）`;
+    }
+    if (el.ipaBtnCount) {
+      el.ipaBtnCount.textContent = `${getRecordedIpaCount()}/${(ns.IPA_DECK || []).length}`;
+    }
+    if (el.ipaStudioModal && el.ipaStudioModal.classList.contains('open')) {
+      renderIpaStudio(0);
     }
   }
 
@@ -2280,6 +2672,39 @@
     el.settingsClose.addEventListener('click', closeSettings);
     el.settingsModal.addEventListener('click', e => { if (e.target === el.settingsModal) closeSettings(); });
 
+    // Complete 48-IPA Flip-Card Studio bindings
+    if (el.btnIpaStudio) el.btnIpaStudio.addEventListener('click', openIpaStudio);
+    if (el.ipaStudioClose) el.ipaStudioClose.addEventListener('click', closeIpaStudio);
+    if (el.ipaStudioModal) el.ipaStudioModal.addEventListener('click', e => { if (e.target === el.ipaStudioModal) closeIpaStudio(); });
+    if (el.btnIpaPrev) el.btnIpaPrev.addEventListener('click', () => stepIpaCard(-1));
+    if (el.btnIpaNext) el.btnIpaNext.addEventListener('click', () => stepIpaCard(1));
+    if (el.btnIpaJumpUnrecorded) el.btnIpaJumpUnrecorded.addEventListener('click', jumpToNextUnrecordedIpa);
+    if (el.ipaDeckCard) {
+      el.ipaDeckCard.addEventListener('click', () => {
+        const entry = getCurrentIpaEntry();
+        if (!entry) return;
+        ns.VFX.runePulse(el.ipaDeckCard, '#e0c389');
+        ns.Audio.playAtomicPhoneme(entry.id);
+      });
+    }
+    if (el.btnIpaPlayRef) {
+      el.btnIpaPlayRef.addEventListener('click', () => {
+        const entry = getCurrentIpaEntry();
+        if (!entry) return;
+        ns.Audio.playDefaultPhoneme(entry.id);
+      });
+    }
+    if (el.btnIpaRecToggle) el.btnIpaRecToggle.addEventListener('click', handleIpaToggleRecord);
+    if (el.btnIpaRecPreview) {
+      el.btnIpaRecPreview.addEventListener('click', () => {
+        const entry = getCurrentIpaEntry();
+        if (ipaUI.pendingBlob) ns.Recorder.playBlob(ipaUI.pendingBlob, ipaUI.pendingBuffer);
+        else if (entry) ns.Recorder.playVoice('p:' + entry.id);
+      });
+    }
+    if (el.btnIpaRecSave) el.btnIpaRecSave.addEventListener('click', handleIpaSaveAndNext);
+    if (el.btnIpaRecDelete) el.btnIpaRecDelete.addEventListener('click', handleIpaDelete);
+
     el.voiceSelect.addEventListener('change', () => {
       ns.Audio.settings.voiceURI = el.voiceSelect.value;
       ns.Audio.speakFullWord(getCurrentAnalysis().word || 'magic');
@@ -2404,6 +2829,12 @@
         closePicker();
         closeSettings();
         closeRecorder();
+        closeIpaStudio();
+        return;
+      }
+      if (el.ipaStudioModal && el.ipaStudioModal.classList.contains('open')) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); stepIpaCard(-1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); stepIpaCard(1); }
         return;
       }
       if (

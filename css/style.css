@@ -295,6 +295,38 @@ html, body {
   border-color: var(--gold-bright);
 }
 
+.ipa-studio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 2px;
+  border: 1px solid rgba(179, 38, 38, 0.72);
+  background: rgba(143, 29, 29, 0.34);
+  color: #f6efe4;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.ipa-studio-btn:hover {
+  background: var(--crimson);
+  border-color: var(--gold-bright);
+}
+
+.ipa-btn-count {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgba(12, 11, 10, 0.65);
+  color: var(--gold-bright);
+}
+
 .cloud-pill {
   display: inline-flex;
   align-items: center;
@@ -2263,6 +2295,287 @@ html, body {
 }
 .rec-save-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
+/* ==================== Complete 48-IPA Phoneme Flip-Card Studio Modal ==================== */
+.ipa-studio-sheet {
+  max-width: 660px;
+}
+
+.ipa-studio-body {
+  padding: 14px 20px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ipa-progress-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ipa-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--gold-bright);
+}
+
+.ipa-mini-link {
+  border: none;
+  background: transparent;
+  color: #d6d0c4;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-bottom: 1px solid rgba(201, 180, 137, 0.35);
+}
+
+.ipa-mini-link:hover {
+  color: var(--gold-bright);
+  border-color: var(--crimson-bright);
+}
+
+.ipa-progress-track {
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(201, 180, 137, 0.14);
+  overflow: hidden;
+}
+
+.ipa-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8f1d1d 0%, #d4b578 100%);
+  transition: width 0.28s ease;
+}
+
+.ipa-group-tabs {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.ipa-card-carousel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ipa-nav-btn {
+  width: 38px;
+  height: 82px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  border: 1px solid rgba(201, 180, 137, 0.26);
+  background: rgba(14, 13, 12, 0.85);
+  color: var(--gold-bright);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.ipa-nav-btn:hover {
+  border-color: var(--crimson-bright);
+  background: rgba(143, 29, 29, 0.38);
+  color: #fff;
+}
+
+.ipa-flip-card-wrap {
+  flex: 1;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  perspective: 900px;
+}
+
+.ipa-deck-card {
+  width: 100%;
+  padding: 16px 18px 14px;
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse at 50% 25%, rgba(255, 252, 245, 0.65) 0%, transparent 68%),
+    linear-gradient(168deg, #f0ebe0 0%, #e5ded0 62%, #d9d0bf 100%);
+  border: 1.5px solid #c9b489;
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 4px rgba(240, 235, 224, 0.55),
+    inset 0 0 0 5px rgba(138, 115, 76, 0.22);
+  color: var(--parchment-ink);
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ipa-deck-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 38px rgba(0, 0, 0, 0.78), 0 0 18px rgba(224, 195, 137, 0.25);
+}
+
+.ipa-deck-card.anim-ipa-next {
+  animation: ipaCardSlideNext 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ipa-deck-card.anim-ipa-prev {
+  animation: ipaCardSlidePrev 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ipaCardSlideNext {
+  0% { opacity: 0.2; transform: rotateY(-38deg) translateX(22px) scale(0.96); }
+  100% { opacity: 1; transform: rotateY(0deg) translateX(0) scale(1); }
+}
+
+@keyframes ipaCardSlidePrev {
+  0% { opacity: 0.2; transform: rotateY(38deg) translateX(-22px) scale(0.96); }
+  100% { opacity: 1; transform: rotateY(0deg) translateX(0) scale(1); }
+}
+
+.ipa-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.ipa-card-group {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #5b5348;
+}
+
+.ipa-card-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 2px;
+}
+
+.ipa-card-badge.default {
+  background: rgba(23, 21, 19, 0.1);
+  color: #5c5449;
+}
+
+.ipa-card-badge.custom {
+  background: var(--crimson);
+  color: #f6efe4;
+}
+
+.ipa-card-symbol {
+  font-family: var(--font-phonics);
+  font-size: clamp(2.6rem, 7vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #171513;
+  margin: 4px 0 8px;
+}
+
+.ipa-card-spellings {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #7a2121;
+  margin-bottom: 3px;
+}
+
+.ipa-card-examples {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: 0.94rem;
+  color: #3b352e;
+}
+
+.ipa-card-tip {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(138, 115, 76, 0.25);
+  font-size: 0.72rem;
+  color: #5c5449;
+}
+
+.ipa-ref-btn {
+  padding: 4px 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(201, 180, 137, 0.26);
+  background: rgba(14, 13, 12, 0.75);
+  color: var(--gold-warm);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.ipa-ref-btn:hover {
+  border-color: var(--gold-bright);
+  color: #f6efe4;
+}
+
+.ipa-rec-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ipa-rec-actions .rec-primary-btn { flex: 1.3; min-width: 130px; }
+.ipa-rec-actions .rec-secondary-btn { flex: 0.8; min-width: 84px; }
+.ipa-rec-actions .rec-save-btn { flex: 1.5; min-width: 150px; }
+
+.ipa-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(201, 180, 137, 0.14);
+}
+
+.ipa-pill {
+  position: relative;
+  padding: 5px 2px;
+  border-radius: 2px;
+  border: 1px solid rgba(201, 180, 137, 0.18);
+  background: #161412;
+  color: #cfc8bc;
+  font-family: var(--font-phonics);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.14s ease;
+}
+
+.ipa-pill:hover {
+  border-color: var(--gold-bright);
+  color: #fff;
+}
+
+.ipa-pill.recorded {
+  background: rgba(143, 29, 29, 0.28);
+  border-color: rgba(201, 180, 137, 0.52);
+  color: #f6efe4;
+}
+
+.ipa-pill.recorded::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+}
+
+.ipa-pill.active {
+  border: 1.5px solid var(--crimson-bright);
+  background: var(--crimson);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(179, 38, 38, 0.5);
+}
+
 /* ==================== Responsive Mobile / Tablet ==================== */
 @media (max-width: 760px) {
   .app-shell {
@@ -2286,9 +2599,24 @@ html, body {
   }
 
   .deck-select {
-    max-width: 140px;
-    font-size: 0.74rem;
+    max-width: 120px;
+    font-size: 0.72rem;
+    padding: 5px 6px;
+  }
+
+  .ipa-studio-btn {
+    font-size: 0.72rem;
     padding: 5px 8px;
+  }
+
+  .ipa-card-carousel {
+    gap: 6px;
+  }
+
+  .ipa-nav-btn {
+    width: 30px;
+    height: 68px;
+    font-size: 0.85rem;
   }
 
   .word-decompose-bar {

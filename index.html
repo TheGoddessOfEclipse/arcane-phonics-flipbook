@@ -48,6 +48,11 @@
         <!-- Compact Deck Selector Dropdown (replaces 7 noisy pills!) -->
         <select id="deck-select" class="deck-select" aria-label="選擇教學牌組" title="切換分級牌組或完整大魔典"></select>
 
+        <button id="btn-ipa-studio" class="ipa-studio-btn" title="錄製全套 48 個英文 IPA 音標，自動套用至所有字卡、字群與變音規則">
+          <span>🎙️ IPA 音標</span>
+          <span class="ipa-btn-count" id="ipa-btn-count">0/48</span>
+        </button>
+
         <span id="cloud-sync-pill" class="cloud-pill connecting" title="Firebase 雲端跨裝置同步狀態">
           <span class="dot"></span>
           <span id="cloud-sync-text">同步中</span>
@@ -326,6 +331,76 @@
           <button type="button" id="btn-rec-delete" class="rec-danger-btn" hidden>🗑️ 刪除錄音</button>
           <button type="button" id="btn-rec-save" class="rec-save-btn" disabled>✨ 套用發音</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Complete 48-IPA Phoneme Flip-Card Studio Modal -->
+  <div class="modal-backdrop" id="ipa-studio-modal" aria-hidden="true">
+    <div class="modal-sheet ipa-studio-sheet" role="dialog" aria-modal="true" aria-labelledby="ipa-studio-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="ipa-studio-title">🎙️ IPA 全音標錄音盤</h2>
+          <p class="modal-sub">錄完英文 48 個 IPA 音標，系統會自動套用至所有字母卡、字群與變音規則並同步 Firebase</p>
+        </div>
+        <button class="modal-close" id="ipa-studio-close" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="ipa-studio-body">
+        <!-- Progress Meter & Group Filter -->
+        <div class="ipa-progress-row">
+          <div class="ipa-progress-meta">
+            <span id="ipa-progress-text">已錄製 0 / 48 音標</span>
+            <button type="button" id="btn-ipa-jump-unrecorded" class="ipa-mini-link">跳到下一個未錄 →</button>
+          </div>
+          <div class="ipa-progress-track">
+            <div class="ipa-progress-fill" id="ipa-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="ipa-group-tabs" id="ipa-group-tabs"></div>
+
+        <!-- Flip-Card Deck Stage -->
+        <div class="ipa-card-carousel">
+          <button type="button" id="btn-ipa-prev" class="ipa-nav-btn" aria-label="上一張音標卡" title="上一張 (←)">◀</button>
+
+          <div class="ipa-flip-card-wrap">
+            <div class="ipa-deck-card" id="ipa-deck-card" role="button" tabindex="0" title="點擊播放目前此音標的聲音">
+              <div class="ipa-card-top">
+                <span class="ipa-card-group" id="ipa-card-group">無聲子音 · 1/48</span>
+                <span class="ipa-card-badge default" id="ipa-card-badge">預設音訊</span>
+              </div>
+              <div class="ipa-card-symbol" id="ipa-card-symbol">/p/</div>
+              <div class="ipa-card-spellings" id="ipa-card-spellings">適用字母：p · pp</div>
+              <div class="ipa-card-examples" id="ipa-card-examples">例字：pen, cup, apple</div>
+              <div class="ipa-card-tip" id="ipa-card-tip">雙唇輕爆破吐氣，不震動聲帶</div>
+            </div>
+            <button type="button" id="btn-ipa-play-ref" class="ipa-ref-btn" title="聽系統預設示範音（不含自錄）">🔊 聽預設示範音</button>
+          </div>
+
+          <button type="button" id="btn-ipa-next" class="ipa-nav-btn" aria-label="下一張音標卡" title="下一張 (→)">▶</button>
+        </div>
+
+        <!-- Live Waveform & Recording Controls -->
+        <div class="rec-wave-box" id="ipa-wave-box">
+          <canvas id="ipa-waveform" width="480" height="68"></canvas>
+          <span class="rec-timer" id="ipa-timer">0.0s</span>
+        </div>
+
+        <p class="rec-status" id="ipa-status">按下「開始錄音」清晰唸出此 IPA 音標，存檔後會自動翻下一張</p>
+
+        <div class="ipa-rec-actions">
+          <button type="button" id="btn-ipa-rec-toggle" class="rec-primary-btn">
+            <span class="rec-dot"></span>
+            <span id="ipa-rec-toggle-label">🎙️ 開始錄音</span>
+          </button>
+          <button type="button" id="btn-ipa-rec-preview" class="rec-secondary-btn" disabled>▶️ 試聽</button>
+          <button type="button" id="btn-ipa-rec-save" class="rec-save-btn" disabled>✨ 儲存並翻下一張 →</button>
+          <button type="button" id="btn-ipa-rec-delete" class="rec-danger-btn" hidden>🗑️</button>
+        </div>
+
+        <!-- Quick-Jump 48-IPA Pill Matrix -->
+        <div class="ipa-matrix-grid" id="ipa-matrix-grid" aria-label="全部 IPA 音標快速選擇"></div>
       </div>
     </div>
   </div>

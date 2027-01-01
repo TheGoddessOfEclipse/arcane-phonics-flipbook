@@ -632,6 +632,12 @@ window.ArcanePhonics = window.ArcanePhonics || {};
   const GREEK_CH_K_RE = /(matri|patri|mon|an|hier|olig|tetr|poly)arch|^arch(ae|eo|i|iv|on|ai|et)|ch[rlnt]|^sch(ool|olar|em|edul|is|izo|olast|oon)|chem|charact|^chor(us|d|al|eograph)|choir|psych|mech|tech|orchestr|stomach|(^|head|tooth|back|heart|ear|belly|tummy|body|muscle)ach(e|es|ed|ing|y)?$|^echo|^chao|anchor|orchid|epoch|bronch|synch|chron|melanchol|chameleon|chasm|chimera|chiropract|cholester|chrysanthem|dichotom|eucharist|machinat|macchiato|sacchar|trachea|zucchini|^loch$/;
   const FRENCH_CH_SH_RE = /^(chefs?$|machine|machinery|brochure|champagne|chandelier|charade|chauffeur|chic$|chutes?$|parachute|cliche|crochet|mustache|moustache|pistachio|ricochet|sachet|chassis|chalet|chagrin|chamois|nonchalant|avalanche|quiches?$|caches?$|cached$|niches?$|brioche|creche|panache|chevron|chivalry|chauvin|chiffon|chicanery|charlatan|charcuterie|chenille|echelon|gauche)/;
 
+  // Offline Yod-Coalescence / Palatalization stems (used when CMUdict ARPABET is unavailable)
+  const PALATAL_D_RE = /(gradu|educat|individu|schedul|procedur|modul|pendul|residu|ardu|verdur|soldi|cordi)/;
+  const PALATAL_T_U_RE = /(actual|virtual|mutual|ritual|spiritual|habitual|natural|centur|statu|virtu|fortun|situat|punctuat|congratulat|fluctuat|perpetu|eventual|intellectu|factual|textual|conceptu|contextu)/;
+  const PALATAL_S_ZH_RE = /(usual|casual|visual|measur|treasur|pleasur|leisur|closur|exposur|composur|enclosur|televis|decis|visio|divis|collis|confus|exclus|inclus|illus|occas)/;
+  const PALATAL_S_SH_RE = /^(sugar|sure|ensur|insur|issu|tissu|pressur|fissur)/;
+
   function detectChPronunciation(fullWord, vowelOv, isEnding) {
     // 1. Authoritative CMUdict ARPABET consonant window (when available)
     if (vowelOv) {
@@ -715,12 +721,16 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     const wordForContext = fullWordCtx || rawWord;
 
     if ((beg.text === 'c' || beg.text === 't' || beg.text === 's') && isPalatalVowel && end.text.length > 0) {
-      // cial, cian, cious, tion, tial, tious, sion -> /ʃ/ + /ə/ + coda!
-      begIpa = '/ʃ/';
-      begTts = 'sh';
-      begMorphLabel = '⚡ 變音 /ʃ/';
-      begPhonemeOverride = ['sh'];
-      begVoiceFallback = 'g:sh';
+      // cial, cian, cious, tion, tial, tious, sion -> /ʃ/ (or /ʒ/ for voiced -sion like television/decision!) + /ə/ + coda!
+      const isVoicedSion = beg.text === 's' && (
+        (vowelOv && Array.isArray(vowelOv.onsetPhones) && vowelOv.onsetPhones.includes('ZH') && !vowelOv.onsetPhones.includes('SH')) ||
+        PALATAL_S_ZH_RE.test(wordForContext)
+      );
+      begIpa = isVoicedSion ? '/ʒ/' : '/ʃ/';
+      begTts = isVoicedSion ? 'zh' : 'sh';
+      begMorphLabel = isVoicedSion ? '⚡ 顎化 /ʒ/' : '⚡ 變音 /ʃ/';
+      begPhonemeOverride = isVoicedSion ? ['zh'] : ['sh'];
+      begVoiceFallback = isVoicedSion ? 'g:zh' : 'g:sh';
 
       midIpa = '/ə/';
       midTts = 'uh';
@@ -728,29 +738,92 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       midPhonemeOverride = ['schwa'];
       midVoiceFallback = 'g:schwa';
 
-      if (end.text === 'n') spokenSyllableHint = 'shun';
+      if (isVoicedSion && end.text === 'n') spokenSyllableHint = 'zhun';
+      else if (end.text === 'n') spokenSyllableHint = 'shun';
       else if (end.text === 'l') spokenSyllableHint = 'shul';
       else if (end.text === 's' || end.text === 'us') spokenSyllableHint = 'shus';
       else if (end.text === 'nt') spokenSyllableHint = 'shunt';
-      else spokenSyllableHint = 'shuh' + end.text;
+      else spokenSyllableHint = (isVoicedSion ? 'zhuh' : 'shuh') + end.text;
 
-      ruleBadges.push(`✨ 特殊音節 ${rawWord} (${beg.text}→/ʃ/)`);
+      ruleBadges.push(`✨ 特殊音節 ${rawWord} (${beg.text}→${begIpa})`);
     } else if ((beg.text === 't' || beg.text === 's') && mid.text === 'ure') {
-      // ture -> /tʃər/ ("chur"), sure -> /ʃər/ ("shur")
+      // ture -> /tʃər/ ("chur"), sure -> /ʃər/ ("shur") or /ʒər/ ("zhur" in measure/treasure/pleasure!)
       const isT = beg.text === 't';
-      begIpa = isT ? '/tʃ/' : '/ʃ/';
-      begTts = isT ? 'ch' : 'sh';
-      begMorphLabel = isT ? '⚡ 變音 /tʃ/' : '⚡ 變音 /ʃ/';
-      begPhonemeOverride = isT ? ['ch'] : ['sh'];
-      begVoiceFallback = isT ? 'g:ch' : 'g:sh';
+      const isZhSure = !isT && (
+        (vowelOv && Array.isArray(vowelOv.onsetPhones) && vowelOv.onsetPhones.includes('ZH') && !vowelOv.onsetPhones.includes('SH')) ||
+        PALATAL_S_ZH_RE.test(wordForContext)
+      );
+      begIpa = isT ? '/tʃ/' : (isZhSure ? '/ʒ/' : '/ʃ/');
+      begTts = isT ? 'ch' : (isZhSure ? 'zh' : 'sh');
+      begMorphLabel = isT ? '⚡ 變音 /tʃ/' : (isZhSure ? '⚡ 顎化 /ʒ/' : '⚡ 變音 /ʃ/');
+      begPhonemeOverride = isT ? ['ch'] : (isZhSure ? ['zh'] : ['sh']);
+      begVoiceFallback = isT ? 'g:ch' : (isZhSure ? 'g:zh' : 'g:sh');
 
       midIpa = '/ər/';
       midTts = 'er';
       midMorphLabel = '⚡ 弱音 /ər/';
       midPhonemeOverride = ['er'];
-      spokenSyllableHint = isT ? 'chur' : 'shur';
+      spokenSyllableHint = isT ? 'chur' : (isZhSure ? 'zhur' : 'shur');
 
       ruleBadges.push(`✨ 特殊音節 ${rawWord} (${beg.text}→${begIpa})`);
+    } else if (
+      beg.text === 'd' &&
+      ((vowelOv && Array.isArray(vowelOv.onsetPhones))
+        ? (vowelOv.onsetPhones.includes('JH') && !vowelOv.onsetPhones.includes('D'))
+        : (/^(u|ure|ie)/.test(mid.text) && PALATAL_D_RE.test(wordForContext)))
+    ) {
+      // Yod-coalescence palatalization: d + u/i -> /dʒ/ (gradually, graduate, education, individual, schedule, procedure, soldier)
+      begIpa = '/dʒ/';
+      begTts = 'juh';
+      begMorphLabel = '⚡ 顎化 /dʒ/';
+      begPhonemeOverride = ['j'];
+      begVoiceFallback = 'g:j';
+      spokenSyllableHint = mid.text === 'u' && !end.text ? 'joo' : ('j' + mid.text + end.text);
+      usePhonemeSyllablePlay = true;
+      ruleBadges.push('✨ 顎化變音 (d→/dʒ/)');
+    } else if (
+      beg.text === 't' &&
+      ((vowelOv && Array.isArray(vowelOv.onsetPhones))
+        ? (vowelOv.onsetPhones.includes('CH') && !vowelOv.onsetPhones.includes('T'))
+        : (/^u/.test(mid.text) && PALATAL_T_U_RE.test(wordForContext)))
+    ) {
+      // Yod-coalescence palatalization: t + u -> /tʃ/ (actual, actually, virtual, century, statue, situation)
+      begIpa = '/tʃ/';
+      begTts = 'ch';
+      begMorphLabel = '⚡ 顎化 /tʃ/';
+      begPhonemeOverride = ['ch'];
+      begVoiceFallback = 'g:ch';
+      spokenSyllableHint = mid.text === 'u' && !end.text ? 'choo' : ('ch' + mid.text + end.text);
+      usePhonemeSyllablePlay = true;
+      ruleBadges.push('✨ 顎化變音 (t→/tʃ/)');
+    } else if (
+      beg.text === 's' &&
+      ((vowelOv && Array.isArray(vowelOv.onsetPhones))
+        ? (vowelOv.onsetPhones.includes('ZH') && !vowelOv.onsetPhones.includes('S') && !vowelOv.onsetPhones.includes('Z'))
+        : (/^u/.test(mid.text) && PALATAL_S_ZH_RE.test(wordForContext)))
+    ) {
+      // Palatalized s -> /ʒ/ (usual, usually, casual, visual)
+      begIpa = '/ʒ/';
+      begTts = 'zh';
+      begMorphLabel = '⚡ 顎化 /ʒ/';
+      begPhonemeOverride = ['zh'];
+      begVoiceFallback = 'g:zh';
+      usePhonemeSyllablePlay = true;
+      ruleBadges.push('✨ 顎化變音 (s→/ʒ/)');
+    } else if (
+      beg.text === 's' &&
+      ((vowelOv && Array.isArray(vowelOv.onsetPhones))
+        ? (vowelOv.onsetPhones.includes('SH') && !vowelOv.onsetPhones.includes('S'))
+        : (/^u/.test(mid.text) && PALATAL_S_SH_RE.test(wordForContext)))
+    ) {
+      // Palatalized s -> /ʃ/ (sugar, sure, issue, tissue)
+      begIpa = '/ʃ/';
+      begTts = 'shhh';
+      begMorphLabel = '⚡ 變音 /ʃ/';
+      begPhonemeOverride = ['sh'];
+      begVoiceFallback = 'g:sh';
+      spokenSyllableHint = 'sh' + mid.text + end.text;
+      ruleBadges.push('✨ 變音 (s→/ʃ/)');
     } else if (beg.text === 'ch') {
       const chMode = detectChPronunciation(wordForContext, vowelOv, false);
       if (chMode === 'k') {
@@ -795,7 +868,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       spokenSyllableHint = beg.text + 'ul';
     }
 
-    // Ending `ch` / `rch` Greek (/k/) & French (/ʃ/) contextual rules (stomach, monarch, matriarch, tech, loch, niche)
+    // Ending `ch` / `rch` Greek (/k/) & French (/ʃ/) + palatalized ending `d`/`t`/`s` (e.g. grad·u·al·ly, meas·ure)
     if (end.text === 'ch' || end.text === 'rch') {
       const chMode = detectChPronunciation(wordForContext, vowelOv, true);
       if (chMode === 'k') {
@@ -823,6 +896,43 @@ window.ArcanePhonics = window.ArcanePhonics || {};
         spokenSyllableHint = beg.text + mid.text + 'sh';
         ruleBadges.push('✨ 法語字源 ch→/ʃ/');
       }
+    } else if (
+      end.text === 'd' &&
+      ((vowelOv && Array.isArray(vowelOv.codaPhones))
+        ? (vowelOv.codaPhones.includes('JH') && !vowelOv.codaPhones.includes('D'))
+        : (sylIndex < totalSyls - 1 && PALATAL_D_RE.test(wordForContext)))
+    ) {
+      endIpa = '/dʒ/';
+      endTts = 'juh';
+      endMorphLabel = '⚡ 顎化 /dʒ/';
+      endPhonemeOverride = ['j'];
+      endVoiceFallback = 'g:j';
+      usePhonemeSyllablePlay = true;
+      ruleBadges.push('✨ 顎化變音 (d→/dʒ/)');
+    } else if (
+      end.text === 't' &&
+      ((vowelOv && Array.isArray(vowelOv.codaPhones))
+        ? (vowelOv.codaPhones.includes('CH') && !vowelOv.codaPhones.includes('T'))
+        : (sylIndex < totalSyls - 1 && PALATAL_T_U_RE.test(wordForContext)))
+    ) {
+      endIpa = '/tʃ/';
+      endTts = 'ch';
+      endMorphLabel = '⚡ 顎化 /tʃ/';
+      endPhonemeOverride = ['ch'];
+      endVoiceFallback = 'g:ch';
+      usePhonemeSyllablePlay = true;
+      ruleBadges.push('✨ 顎化變音 (t→/tʃ/)');
+    } else if (
+      end.text === 's' &&
+      vowelOv && Array.isArray(vowelOv.codaPhones) && vowelOv.codaPhones.includes('ZH') && !vowelOv.codaPhones.includes('S') && !vowelOv.codaPhones.includes('Z')
+    ) {
+      endIpa = '/ʒ/';
+      endTts = 'zh';
+      endMorphLabel = '⚡ 顎化 /ʒ/';
+      endPhonemeOverride = ['zh'];
+      endVoiceFallback = 'g:zh';
+      usePhonemeSyllablePlay = true;
+      ruleBadges.push('✨ 顎化變音 (s→/ʒ/)');
     }
 
     // Middle vowel contextual resolution (CMUdict ARPABET override -> Multi-syllable Schwa heuristics -> Magic E / Open Syllable)

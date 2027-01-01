@@ -34,6 +34,8 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     if (contextualOverride && contextualOverride.boosted) return `g:${t}_long`;
     if (contextualOverride && contextualOverride.ipa === '/ʃ/' && (t === 'c' || t === 't' || t === 's')) return `g:${t}_sh`;
     if (contextualOverride && contextualOverride.ipa === '/tʃ/' && t === 't') return 'g:t_ch';
+    if (contextualOverride && contextualOverride.ipa === '/dʒ/' && t === 'd') return 'g:d_j';
+    if (contextualOverride && contextualOverride.ipa === '/ʒ/' && t === 's') return 'g:s_zh';
     if (contextualOverride && contextualOverride.ipa === '/s/' && t === 'c') return 'g:c_soft';
     if (contextualOverride && contextualOverride.ipa === '/dʒ/' && t === 'g') return 'g:g_soft';
     if (t === 'ch' && contextualOverride) {
