@@ -628,6 +628,28 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     return null;
   }
 
+  // Context-aware Greek (/k/) and French (/ʃ/) pronunciation detector for `ch` / `rch`
+  const GREEK_CH_K_RE = /(matri|patri|mon|an|hier|olig|tetr|poly)arch|^arch(ae|eo|i|iv|on|ai|et)|ch[rlnt]|^sch(ool|olar|em|edul|is|izo|olast|oon)|chem|charact|^chor(us|d|al|eograph)|choir|psych|mech|tech|orchestr|stomach|(^|head|tooth|back|heart|ear|belly|tummy|body|muscle)ach(e|es|ed|ing|y)?$|^echo|^chao|anchor|orchid|epoch|bronch|synch|chron|melanchol|chameleon|chasm|chimera|chiropract|cholester|chrysanthem|dichotom|eucharist|machinat|macchiato|sacchar|trachea|zucchini|^loch$/;
+  const FRENCH_CH_SH_RE = /^(chefs?$|machine|machinery|brochure|champagne|chandelier|charade|chauffeur|chic$|chutes?$|parachute|cliche|crochet|mustache|moustache|pistachio|ricochet|sachet|chassis|chalet|chagrin|chamois|nonchalant|avalanche|quiches?$|caches?$|cached$|niches?$|brioche|creche|panache|chevron|chivalry|chauvin|chiffon|chicanery|charlatan|charcuterie|chenille|echelon|gauche)/;
+
+  function detectChPronunciation(fullWord, vowelOv, isEnding) {
+    // 1. Authoritative CMUdict ARPABET consonant window (when available)
+    if (vowelOv) {
+      const phones = isEnding ? vowelOv.codaPhones : vowelOv.onsetPhones;
+      if (Array.isArray(phones) && phones.length) {
+        if (phones.includes('K') && !phones.includes('CH')) return 'k';
+        if (phones.includes('SH') && !phones.includes('CH')) return 'sh';
+        if (phones.includes('CH')) return 'ch';
+      }
+    }
+    // 2. Offline Greek (/k/) & French (/ʃ/) morphological rules (covers words outside CMUdict like matriarchal!)
+    const w = (fullWord || '').toLowerCase();
+    if (!w) return 'ch';
+    if (GREEK_CH_K_RE.test(w)) return 'k';
+    if (FRENCH_CH_SH_RE.test(w)) return 'sh';
+    return 'ch';
+  }
+
   /**
    * Analyzes the 4 slots to determine:
    * - Combined word string
@@ -641,6 +663,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     const sylIndex = o.sylIndex || 0;
     const totalSyls = o.totalSyllables || 1;
     const vowelOv = o.vowelOverride || null;
+    const fullWordCtx = (o.fullWord || '').toLowerCase();
 
     // Prevent double-e if ending already has silent e (like dge, ce, ge, ve, se, ze) and suffix is 'e'
     const effectiveSuffixText = (end.hasSilentE && suf.text === 'e') ? '' : suf.text;
@@ -680,9 +703,16 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     let midVoiceFallback = null;
     let midBoosted = false;
 
+    let endIpa = end.ipa;
+    let endTts = end.tts;
+    let endMorphLabel = '';
+    let endPhonemeOverride = null;
+    let endVoiceFallback = null;
+
     let spokenSyllableHint = '';
     let usePhonemeSyllablePlay = false;
     let ruleBadges = [];
+    const wordForContext = fullWordCtx || rawWord;
 
     if ((beg.text === 'c' || beg.text === 't' || beg.text === 's') && isPalatalVowel && end.text.length > 0) {
       // cial, cian, cious, tion, tial, tious, sion -> /ʃ/ + /ə/ + coda!
@@ -721,6 +751,25 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       spokenSyllableHint = isT ? 'chur' : 'shur';
 
       ruleBadges.push(`✨ 特殊音節 ${rawWord} (${beg.text}→${begIpa})`);
+    } else if (beg.text === 'ch') {
+      const chMode = detectChPronunciation(wordForContext, vowelOv, false);
+      if (chMode === 'k') {
+        begIpa = '/k/';
+        begTts = 'kuh';
+        begMorphLabel = '⚡ 變音 /k/';
+        begPhonemeOverride = ['k'];
+        begVoiceFallback = 'g:k';
+        spokenSyllableHint = 'k' + mid.text + end.text + (isMagicE ? 'e' : '');
+        ruleBadges.push('✨ 希臘字源 ch→/k/');
+      } else if (chMode === 'sh') {
+        begIpa = '/ʃ/';
+        begTts = 'shhh';
+        begMorphLabel = '⚡ 變音 /ʃ/';
+        begPhonemeOverride = ['sh'];
+        begVoiceFallback = 'g:sh';
+        spokenSyllableHint = 'sh' + mid.text + end.text + (isMagicE ? 'e' : '');
+        ruleBadges.push('✨ 法語字源 ch→/ʃ/');
+      }
     } else if (beg.text === 'c' && nextStartsSoft) {
       begIpa = '/s/';
       begTts = 'sss';
@@ -731,7 +780,9 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     } else if (
       beg.text === 'g' &&
       nextStartsSoft &&
-      (/^(gem|gym|gin|gel|gi|ge|gy)$/.test(rawWord) || /^(gem|gym|gin|gel|gent|gen|gip|gyr)/.test(rawWord))
+      ((vowelOv && Array.isArray(vowelOv.onsetPhones) && vowelOv.onsetPhones.includes('JH') && !vowelOv.onsetPhones.includes('G')) ||
+        /^(gem|gym|gin|gel|gi|ge|gy)$/.test(rawWord) ||
+        /^(gem|gym|gin|gel|gent|gen|gip|gyr)/.test(rawWord))
     ) {
       begIpa = '/dʒ/';
       begTts = 'juh';
@@ -742,6 +793,36 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     } else if (mid.text === '' && end.text === 'le' && beg.text) {
       // Dedicated Consonant-le syllable (e.g. b | ∅ | le -> "bul")
       spokenSyllableHint = beg.text + 'ul';
+    }
+
+    // Ending `ch` / `rch` Greek (/k/) & French (/ʃ/) contextual rules (stomach, monarch, matriarch, tech, loch, niche)
+    if (end.text === 'ch' || end.text === 'rch') {
+      const chMode = detectChPronunciation(wordForContext, vowelOv, true);
+      if (chMode === 'k') {
+        if (end.text === 'rch') {
+          endIpa = '/rk/';
+          endTts = 'rk';
+          endMorphLabel = '⚡ 變音 /rk/';
+          endPhonemeOverride = ['r', 'k'];
+          endVoiceFallback = 'g:rk';
+        } else {
+          endIpa = '/k/';
+          endTts = 'kuh';
+          endMorphLabel = '⚡ 變音 /k/';
+          endPhonemeOverride = ['k'];
+          endVoiceFallback = 'g:k';
+        }
+        spokenSyllableHint = beg.text + mid.text + (end.text === 'rch' ? 'rk' : 'k');
+        ruleBadges.push(`✨ 希臘字源 ${end.text}→${endIpa}`);
+      } else if (chMode === 'sh' && end.text === 'ch') {
+        endIpa = '/ʃ/';
+        endTts = 'shhh';
+        endMorphLabel = '⚡ 變音 /ʃ/';
+        endPhonemeOverride = ['sh'];
+        endVoiceFallback = 'g:sh';
+        spokenSyllableHint = beg.text + mid.text + 'sh';
+        ruleBadges.push('✨ 法語字源 ch→/ʃ/');
+      }
     }
 
     // Middle vowel contextual resolution (CMUdict ARPABET override -> Multi-syllable Schwa heuristics -> Magic E / Open Syllable)
@@ -796,6 +877,14 @@ window.ArcanePhonics = window.ArcanePhonics || {};
           usePhonemeSyllablePlay = true;
           ruleBadges.push('⚡ 弱化母音 Schwa /ə/');
         }
+      } else if (isMulti && totalSyls >= 3 && sylIndex === totalSyls - 1 && mid.text === 'a' && end.text === 'l') {
+        // Final unstressed `-al` in 3+ syllable words (matriarchal, hospital, animal, national) -> Schwa /ə/!
+        midIpa = '/ə/';
+        midMorphLabel = '⚡ 弱化 /ə/';
+        midPhonemeOverride = ['schwa'];
+        midVoiceFallback = 'g:schwa';
+        usePhonemeSyllablePlay = true;
+        ruleBadges.push('⚡ 弱化母音 Schwa /ə/');
       }
     }
 
@@ -898,7 +987,15 @@ window.ArcanePhonics = window.ArcanePhonics || {};
           phonemeOverride: midPhonemeOverride,
           voiceFallback: midVoiceFallback
         } : null,
-        end.text ? { slot: 'ending', text: end.text, ipa: end.ipa, tts: end.tts } : null,
+        end.text ? {
+          slot: 'ending',
+          text: end.text,
+          ipa: endIpa,
+          tts: endTts,
+          morphLabel: endMorphLabel,
+          phonemeOverride: endPhonemeOverride,
+          voiceFallback: endVoiceFallback
+        } : null,
         (effectiveSuffixText && !isMagicE) ? {
           slot: 'suffix',
           text: effectiveSuffixText,
@@ -1063,6 +1160,12 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     const ruleBadges = [];
     let isMagicE = false;
 
+    const preFullWord = syllables.map((syl, idx) => {
+      const isLast = idx === syllables.length - 1;
+      const effSuf = (isLast && !(syl.ending.hasSilentE && suf.text === 'e')) ? suf.text : '';
+      return (syl.beginning.text + syl.middle.text + syl.ending.text + effSuf).toLowerCase();
+    }).join('');
+
     syllables.forEach((syl, idx) => {
       const isLast = idx === syllables.length - 1;
       const effectiveSuf = isLast ? suf : ns.SLOTS.suffix[0];
@@ -1071,7 +1174,8 @@ window.ArcanePhonics = window.ArcanePhonics || {};
         isMultiSyllable: true,
         sylIndex: idx,
         totalSyllables: syllables.length,
-        vowelOverride: vOv
+        vowelOverride: vOv,
+        fullWord: preFullWord
       });
 
       syllableWords.push(part.word);

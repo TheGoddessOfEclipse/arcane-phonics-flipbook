@@ -32,6 +32,10 @@ window.ArcanePhonics = window.ArcanePhonics || {};
   // Persistent living Magic-E stream coordinates (viewport space)
   let magicEStream = null; // { x1, y1, cx, cy, x2, y2, t, moteTimer }
 
+  // Persistent ambient morphed-card targets (cards whose sound differs from default!)
+  let morphedTargets = []; // [{ el, kind: 'consonant' | 'schwa' }]
+  let morphEmitTimer = 0;
+
   const RUNE_GLYPHS = ['✦', '✧', '⋆', '⊹', '✵', '⟡', '◇', '✺'];
   const RING_GLYPHS = ['✦', '⟡', '✧', '☉', '⋆', '☽', '⊹', '✵'];
 
@@ -51,7 +55,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     ambientParticles.length = 0;
     const area = window.innerWidth * window.innerHeight;
     const count = reducedMotion ? 18 : Math.min(72, Math.floor(area / 20000) + 28);
-    const palette = ['#fef08a', '#f6d574', '#d8b4fe', '#93c5fd', '#67e8f9', '#f9a8d4', '#ffffff'];
+    const palette = ['#e8cfa0', '#d4b578', '#c8c2b8', '#b89f74', '#c95c50', '#f5efe4'];
     for (let i = 0; i < count; i++) {
       const depth = Math.random(); // 0 = far/tiny, 1 = close/bright
       const isDiamond = depth > 0.78;
@@ -259,7 +263,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       alpha: 0,
       life: 0,
       maxLife: 44 + Math.random() * 24,
-      color: Math.random() < 0.5 ? '#fef08a' : '#bae6fd'
+      color: Math.random() < 0.6 ? '#e8cfa0' : '#d6d1c7'
     });
   }
 
@@ -368,7 +372,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
           maxR: 26,
           alpha: 0.65,
           decay: 0.045,
-          color: '#fde047',
+          color: '#e5c88c',
           rot: Math.random() * 0.6
         });
       }
@@ -392,13 +396,13 @@ window.ArcanePhonics = window.ArcanePhonics || {};
         const frac = 1 - k / trailSteps;
         ctx.save();
         ctx.globalAlpha = frac * 0.68;
-        ctx.fillStyle = k < 3 ? '#ffffff' : (k < 6 ? '#fde047' : '#f472b6');
+        ctx.fillStyle = k < 3 ? '#fffaf0' : (k < 6 ? '#e5c88c' : '#b8322a');
         ctx.beginPath();
         ctx.arc(tp.x, tp.y, 1.5 + frac * 3.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
-      drawFlare(ctx, pt.x, pt.y, 13, '#fde047', 0.72, magicEStream.t * 4);
+      drawFlare(ctx, pt.x, pt.y, 13, '#e5c88c', 0.72, magicEStream.t * 4);
 
       // Shed tiny floating golden fairy dust off the stream
       magicEStream.moteTimer = (magicEStream.moteTimer || 0) + dt;
@@ -413,7 +417,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
           alpha: 0.85,
           life: 0,
           maxLife: 30 + Math.random() * 18,
-          color: Math.random() < 0.6 ? '#fde047' : '#f9a8d4',
+          color: Math.random() < 0.65 ? '#e5c88c' : '#c95c50',
           shape: 'diamond',
           gravity: -0.004,
           drag: 0.985,
@@ -422,6 +426,43 @@ window.ArcanePhonics = window.ArcanePhonics || {};
           swirlPhase: Math.random() * Math.PI * 2,
           swirlAmp: 0.14
         });
+      }
+    }
+
+    // 3b. Subtle Ambient Alchemical Rising Motes on Morphed Pronunciation Cards
+    if (morphedTargets.length && !reducedMotion && burstParticles.length < 130) {
+      morphEmitTimer += dt;
+      if (morphEmitTimer >= 22) {
+        morphEmitTimer = 0;
+        const pick = morphedTargets[Math.floor(Math.random() * morphedTargets.length)];
+        if (pick && pick.el && document.body.contains(pick.el)) {
+          const rect = pick.el.getBoundingClientRect();
+          if (rect.width > 0 && rect.bottom > 0 && rect.top < height) {
+            const isSchwa = pick.kind === 'schwa';
+            const colors = isSchwa
+              ? ['#e4dfd7', '#bfb8ad', '#9a9389']
+              : ['#e5c88c', '#f5e7c8', '#c95248', '#d4b578'];
+            burstParticles.push({
+              x: rect.left + rect.width * (0.16 + Math.random() * 0.68),
+              y: rect.top + rect.height * (0.25 + Math.random() * 0.55),
+              vx: (Math.random() - 0.5) * 0.32,
+              vy: isSchwa ? (-0.28 - Math.random() * 0.3) : (-0.52 - Math.random() * 0.45),
+              size: isSchwa ? (2.0 + Math.random() * 1.8) : (2.4 + Math.random() * 2.2),
+              alpha: isSchwa ? 0.62 : 0.84,
+              life: 0,
+              maxLife: 36 + Math.random() * 20,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              shape: isSchwa ? 'orb' : (Math.random() < 0.72 ? 'diamond' : 'glyph'),
+              glyph: RUNE_GLYPHS[Math.floor(Math.random() * RUNE_GLYPHS.length)],
+              gravity: -0.004,
+              drag: 0.985,
+              rot: Math.random() * Math.PI,
+              vRot: (Math.random() - 0.5) * 0.08,
+              swirlPhase: Math.random() * Math.PI * 2,
+              swirlAmp: isSchwa ? 0.16 : 0.22
+            });
+          }
+        }
       }
     }
 
@@ -703,14 +744,14 @@ window.ArcanePhonics = window.ArcanePhonics || {};
   function burstAtElement(el, color, count) {
     if (reducedMotion) return;
     const pt = getElementCenter(el);
-    const mainColor = color || '#f6d574';
-    burstAt(pt.x, pt.y, [mainColor, '#ffffff', '#fde047', '#c084fc'], count || 16, 3.6);
+    const mainColor = '#d8b979';
+    burstAt(pt.x, pt.y, [mainColor, '#f6ebd4', '#c95248', '#b8b0a4'], count || 16, 3.6);
     flares.push({
       x: pt.x,
       y: pt.y,
       r: 8,
       maxR: 34,
-      alpha: 0.85,
+      alpha: 0.8,
       decay: 0.055,
       color: mainColor,
       rot: Math.random() * 0.5
@@ -721,7 +762,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
   function runePulse(el, color) {
     if (reducedMotion) return;
     const pt = getElementCenter(el);
-    const c = color || '#f6d574';
+    const c = '#d8b979';
     const maxR = Math.min(92, Math.max(54, Math.max(pt.w || 70, pt.h || 70) * 0.68));
 
     magicCircles.push({
@@ -731,30 +772,103 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       maxR,
       age: 0,
       duration: 34,
-      peakAlpha: 0.56,
-      lineWidth: 1.4,
+      peakAlpha: 0.54,
+      lineWidth: 1.35,
       rotOuter: Math.random() * Math.PI,
       rotInner: 0,
-      rotSpeed: 0.025,
+      rotSpeed: 0.024,
       color: c,
-      secondaryColor: '#ffffff',
-      coreColor: 'rgba(255, 251, 235, 0.14)',
-      softColor: 'rgba(139, 92, 246, 0.06)',
+      secondaryColor: '#f6ebd4',
+      coreColor: 'rgba(232, 207, 160, 0.14)',
+      softColor: 'rgba(143, 29, 29, 0.06)',
       detailed: false,
       octagram: false
     });
 
-    burstAt(pt.x, pt.y, [c, '#ffffff', '#fde047'], 12, 3.2);
+    burstAt(pt.x, pt.y, [c, '#f6ebd4', '#c95248'], 12, 3.2);
     flares.push({
       x: pt.x,
       y: pt.y,
       r: 6,
-      maxR: 38,
-      alpha: 0.9,
+      maxR: 36,
+      alpha: 0.85,
       decay: 0.052,
       color: c,
       rot: Math.random() * Math.PI
     });
+  }
+
+  // Signature Alchemical Transmutation burst for context-morphed cards (e.g. ch->/k/, c->/ʃ/, a->/ə/)
+  function morphTransmute(el, kind) {
+    if (reducedMotion || !el) return;
+    const pt = getElementCenter(el);
+    const isSchwa = kind === 'schwa';
+    const maxR = Math.min(108, Math.max(66, Math.max(pt.w || 80, pt.h || 80) * 0.78));
+
+    // Detailed counter-rotating alchemy circle around the morphed card
+    magicCircles.push({
+      x: pt.x,
+      y: pt.y,
+      startR: maxR * 0.34,
+      maxR,
+      age: 0,
+      duration: isSchwa ? 46 : 54,
+      peakAlpha: isSchwa ? 0.58 : 0.84,
+      lineWidth: 1.65,
+      rotOuter: Math.random() * Math.PI,
+      rotInner: -Math.random() * Math.PI,
+      rotSpeed: isSchwa ? 0.018 : 0.026,
+      color: isSchwa ? '#c8c2b8' : '#e5c88c',
+      secondaryColor: isSchwa ? '#f0ebe1' : '#c94138',
+      coreColor: isSchwa ? 'rgba(200, 194, 184, 0.18)' : 'rgba(229, 200, 140, 0.22)',
+      softColor: isSchwa ? 'rgba(154, 147, 137, 0.07)' : 'rgba(143, 29, 29, 0.12)',
+      detailed: true,
+      octagram: false
+    });
+
+    // Ascending helix of transmutation diamond sparks
+    const palette = isSchwa
+      ? ['#f0ebe1', '#c8c2b8', '#9a9389', '#ffffff']
+      : ['#f6ebd4', '#e5c88c', '#c94138', '#d4b578', '#ffffff'];
+    const count = isSchwa ? 14 : 20;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const spd = isSchwa ? (1.2 + Math.random() * 1.8) : (1.8 + Math.random() * 2.6);
+      burstParticles.push({
+        x: pt.x + Math.cos(a) * 14,
+        y: pt.y + Math.sin(a) * 14,
+        vx: Math.cos(a) * spd * 0.72,
+        vy: Math.sin(a) * spd * 0.65 - (isSchwa ? 0.9 : 1.5),
+        size: 2.6 + Math.random() * 3.0,
+        alpha: 0.94,
+        life: 0,
+        maxLife: 36 + Math.random() * 20,
+        color: palette[i % palette.length],
+        shape: isSchwa ? (i % 3 === 0 ? 'diamond' : 'orb') : (i % 4 === 0 ? 'glyph' : 'diamond'),
+        glyph: RUNE_GLYPHS[i % RUNE_GLYPHS.length],
+        gravity: -0.012,
+        drag: 0.96,
+        rot: Math.random() * Math.PI,
+        vRot: (Math.random() - 0.5) * 0.12,
+        swirlPhase: a,
+        swirlAmp: 0.24
+      });
+    }
+
+    flares.push({
+      x: pt.x,
+      y: pt.y,
+      r: 8,
+      maxR: isSchwa ? 44 : 58,
+      alpha: isSchwa ? 0.72 : 0.94,
+      decay: 0.042,
+      color: isSchwa ? '#d6d1c7' : '#e5c88c',
+      rot: Math.random() * Math.PI
+    });
+  }
+
+  function setMorphedCards(targets) {
+    morphedTargets = Array.isArray(targets) ? targets : [];
   }
 
   // Silky dual-helix Bezier energy ribbon between two elements
@@ -765,7 +879,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     const arc = arcHeight !== undefined ? arcHeight : 48;
     const cx = (p1.x + p2.x) / 2;
     const cy = Math.min(p1.y, p2.y) - arc;
-    const mainColor = color || '#f6d574';
+    const mainColor = '#e5c88c';
 
     shootingBeams.push({
       x1: p1.x,
@@ -777,7 +891,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       t: 0,
       speed: 0.058,
       color: mainColor,
-      helixColor: mainColor === '#fde047' || mainColor === '#f6d574' ? '#38bdf8' : '#fde047',
+      helixColor: '#c94138',
       phase: Math.random() * Math.PI * 2,
       trail: [],
       impacted: false
@@ -789,8 +903,8 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     if (reducedMotion) return;
     const pt = getElementCenter(el);
     const colors = isRealWord
-      ? ['#fef08a', '#f6d574', '#ffffff', '#38bdf8', '#f472b6']
-      : ['#d8b4fe', '#a78bfa', '#38bdf8', '#e879f9', '#ffffff'];
+      ? ['#f6ebd4', '#e5c88c', '#c94138', '#d4b578', '#ffffff']
+      : ['#d6d1c7', '#b8b0a4', '#e5c88c', '#9a9389', '#ffffff'];
 
     // 1. Primary Sacred Geometry Alchemy Circle
     magicCircles.push({
@@ -800,15 +914,15 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       maxR: isRealWord ? 185 : 138,
       age: 0,
       duration: isRealWord ? 78 : 58,
-      peakAlpha: isRealWord ? 0.85 : 0.68,
-      lineWidth: 2.0,
+      peakAlpha: isRealWord ? 0.85 : 0.64,
+      lineWidth: 1.9,
       rotOuter: Math.random() * Math.PI,
       rotInner: Math.random() * Math.PI,
-      rotSpeed: 0.016,
-      color: isRealWord ? '#f6d574' : '#c084fc',
-      secondaryColor: isRealWord ? '#38bdf8' : '#e879f9',
-      coreColor: isRealWord ? 'rgba(254, 240, 138, 0.24)' : 'rgba(192, 132, 252, 0.20)',
-      softColor: isRealWord ? 'rgba(139, 92, 246, 0.09)' : 'rgba(56, 189, 248, 0.07)',
+      rotSpeed: 0.015,
+      color: isRealWord ? '#e5c88c' : '#b8b0a4',
+      secondaryColor: isRealWord ? '#c94138' : '#e5c88c',
+      coreColor: isRealWord ? 'rgba(229, 200, 140, 0.22)' : 'rgba(214, 209, 199, 0.16)',
+      softColor: isRealWord ? 'rgba(143, 29, 29, 0.10)' : 'rgba(154, 147, 137, 0.07)',
       detailed: true,
       octagram: Boolean(isRealWord)
     });
@@ -818,10 +932,10 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       x: pt.x,
       y: pt.y,
       r: 14,
-      maxR: isRealWord ? 96 : 68,
-      alpha: 1,
+      maxR: isRealWord ? 94 : 66,
+      alpha: 0.96,
       decay: 0.032,
-      color: isRealWord ? '#fde047' : '#c084fc',
+      color: isRealWord ? '#e5c88c' : '#d6d1c7',
       rot: 0
     });
 
@@ -832,15 +946,15 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       maxR: isRealWord ? 220 : 160,
       age: 0,
       duration: 42,
-      alpha: 0.72,
-      lineWidth: 2.4,
-      color: isRealWord ? '#fef08a' : '#d8b4fe'
+      alpha: 0.68,
+      lineWidth: 2.2,
+      color: isRealWord ? '#f6ebd4' : '#c8c2b8'
     });
 
     // 3. Swirling diamond stars & arcane glyphs
-    burstAt(pt.x, pt.y, colors, isRealWord ? 46 : 28, isRealWord ? 6.2 : 4.6);
+    burstAt(pt.x, pt.y, colors, isRealWord ? 44 : 26, isRealWord ? 6.0 : 4.4);
 
-    // 4. Secondary delayed harmonic ring for real words
+    // 4. Secondary delayed crimson-gold harmonic ring for real words
     if (isRealWord) {
       setTimeout(() => {
         if (!running) return;
@@ -851,15 +965,15 @@ window.ArcanePhonics = window.ArcanePhonics || {};
           maxR: 135,
           age: 0,
           duration: 62,
-          peakAlpha: 0.62,
+          peakAlpha: 0.6,
           lineWidth: 1.5,
           rotOuter: Math.PI / 6,
           rotInner: -Math.PI / 6,
-          rotSpeed: -0.022,
-          color: '#38bdf8',
-          secondaryColor: '#f472b6',
-          coreColor: 'rgba(56, 189, 248, 0.16)',
-          softColor: 'rgba(244, 114, 182, 0.06)',
+          rotSpeed: -0.02,
+          color: '#c94138',
+          secondaryColor: '#e5c88c',
+          coreColor: 'rgba(184, 50, 42, 0.14)',
+          softColor: 'rgba(229, 200, 140, 0.06)',
           detailed: true,
           octagram: false
         });
@@ -920,7 +1034,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
 
       // Only spawn graceful faint fairy dust (capped to stay ultra-smooth)
       if (burstParticles.length > 140) return;
-      const colors = ['#fef08a', '#d8b4fe', '#7dd3fc'];
+      const colors = ['#e5c88c', '#d6d1c7', '#c95248'];
       burstParticles.push({
         x: e.clientX + (Math.random() - 0.5) * 6,
         y: e.clientY + (Math.random() - 0.5) * 6,
@@ -975,6 +1089,8 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     burstAt,
     burstAtElement,
     runePulse,
+    morphTransmute,
+    setMorphedCards,
     castBeam,
     grandSpellExplosion,
     cascadeElements,

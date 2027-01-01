@@ -36,6 +36,11 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     if (contextualOverride && contextualOverride.ipa === '/tʃ/' && t === 't') return 'g:t_ch';
     if (contextualOverride && contextualOverride.ipa === '/s/' && t === 'c') return 'g:c_soft';
     if (contextualOverride && contextualOverride.ipa === '/dʒ/' && t === 'g') return 'g:g_soft';
+    if (t === 'ch' && contextualOverride) {
+      if (contextualOverride.ipa === '/k/') return 'g:ch_k';
+      if (contextualOverride.ipa === '/ʃ/') return 'g:ch_sh';
+    }
+    if (t === 'rch' && contextualOverride && contextualOverride.ipa === '/rk/') return 'g:rch_rk';
     if (item.cat === 'short_vowel' && t === 'y') return 'g:y_short';
     if (item.cat === 'suffix' && t === 'y') return 'g:y_suffix';
     if (item.cat === 'consonant' && t === 'x' && item.ipa === '/z/') return 'g:x_init';

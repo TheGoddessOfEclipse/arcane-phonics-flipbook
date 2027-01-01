@@ -809,16 +809,28 @@
     );
     const hasContextMorph = Boolean(contextual && contextual.morphLabel);
 
+    let morphKind = '';
+    if (hasContextMorph) {
+      if (contextual.ipa === '/ə/' || contextual.ipa === '/ər/' || (slot === 'middle' && contextual.ipa === '/ɪ/' && !contextual.boosted)) {
+        morphKind = 'schwa';
+      } else if (!contextual.boosted) {
+        morphKind = 'consonant';
+      }
+    }
+
     const isBoostedMiddle = isLastSyl && slot === 'middle' && (analysis.isMagicE || (state.syllableCount === 1 && analysis.isOpenSyllable));
     const lastEnding = currentStackItem(state.syllableCount - 1, 'ending');
     const isMutedMagicE = slot === 'suffix' && item.text === 'e' && lastEnding.hasSilentE;
 
-    const highlightGold = isBoostedMiddle || hasContextMorph;
-    card.style.setProperty('--card-accent', highlightGold ? '#f6d574' : meta.color);
-    card.style.setProperty('--card-glow', highlightGold ? 'rgba(246,213,116,0.42)' : meta.border);
+    const highlightGold = isBoostedMiddle || (hasContextMorph && !morphKind);
+    card.style.setProperty('--card-accent', highlightGold ? '#8f5a12' : meta.color);
+    card.style.setProperty('--card-glow', highlightGold ? 'rgba(184,136,48,0.38)' : meta.border);
     card.style.setProperty('--tag-bg', meta.bg);
     card.style.setProperty('--tag-border', meta.border);
     card.classList.toggle('is-magic-boosted', highlightGold || (slot === 'suffix' && analysis.isMagicE));
+    card.classList.toggle('is-context-morphed', Boolean(morphKind));
+    if (morphKind) card.dataset.morphKind = morphKind;
+    else delete card.dataset.morphKind;
 
     if (catEl) {
       if (stack.catFilter === 'none') {
@@ -977,6 +989,12 @@
     renderResultPanel(analysis, false);
     scheduleOnlineLookup(analysis);
 
+    if (ns.VFX && ns.VFX.setMorphedCards) {
+      const morphedEls = Array.from(el.syllablesStage.querySelectorAll('.flip-card.is-context-morphed'))
+        .map(c => ({ el: c, kind: c.dataset.morphKind || 'consonant' }));
+      ns.VFX.setMorphedCards(morphedEls);
+    }
+
     if (deferArc) {
       requestAnimationFrame(updateMagicEArc);
     } else {
@@ -1097,13 +1115,21 @@
     const analysis = getCurrentAnalysis();
     const meta = ns.CATEGORY_META[item.cat] || ns.CATEGORY_META.consonant;
 
+    const isMorphed = Boolean(card && card.classList.contains('is-context-morphed'));
+    const morphKind = isMorphed ? (card.dataset.morphKind || 'consonant') : '';
+
     if (card) {
       card.classList.add('is-speaking');
       setTimeout(() => card.classList.remove('is-speaking'), 460);
-      if (ns.VFX.runePulse) ns.VFX.runePulse(card, meta.color);
+      if (isMorphed && ns.VFX.morphTransmute) ns.VFX.morphTransmute(card, morphKind);
+      else if (ns.VFX.runePulse) ns.VFX.runePulse(card, meta.color);
       else ns.VFX.burstAtElement(card, meta.color, 15);
     }
-    ns.Audio.playRuneTap(toneIdx || 0);
+    if (isMorphed && ns.Audio.playMorphShimmer) {
+      ns.Audio.playMorphShimmer(morphKind === 'schwa');
+    } else {
+      ns.Audio.playRuneTap(toneIdx || 0);
+    }
 
     if (item.text) {
       const contextual = analysis.phonemes.find(p =>
@@ -1176,9 +1202,13 @@
             ns.VFX.castBeam(prevCard, card, meta.color, 34);
           }
 
+          const isMorphed = Boolean(card && card.classList.contains('is-context-morphed'));
+          const morphKind = isMorphed ? (card.dataset.morphKind || 'consonant') : '';
           if (card) card.classList.add('is-speaking');
-          ns.Audio.playRuneTap(st.toneIdx);
-          if (ns.VFX.runePulse) ns.VFX.runePulse(card, meta.color);
+          if (isMorphed && ns.Audio.playMorphShimmer) ns.Audio.playMorphShimmer(morphKind === 'schwa');
+          else ns.Audio.playRuneTap(st.toneIdx);
+          if (isMorphed && ns.VFX.morphTransmute) ns.VFX.morphTransmute(card, morphKind);
+          else if (ns.VFX.runePulse) ns.VFX.runePulse(card, meta.color);
           else ns.VFX.burstAtElement(card, meta.color, 14);
 
           if (st.slot === 'suffix' && analysis.isMagicE) {
@@ -1325,7 +1355,8 @@
     clone.removeAttribute('tabindex');
     clone.removeAttribute('role');
     clone.setAttribute('aria-hidden', 'true');
-    clone.classList.remove('is-speaking', 'is-holding', 'is-magic-boosted', 'anim-flip-next', 'anim-flip-prev', 'anim-reveal-under');
+    clone.classList.remove('is-speaking', 'is-holding', 'is-magic-boosted', 'is-context-morphed', 'anim-flip-next', 'anim-flip-prev', 'anim-reveal-under');
+    delete clone.dataset.morphKind;
     clone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
     return clone;
   }

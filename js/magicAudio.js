@@ -659,6 +659,30 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     osc.stop(now + 0.15);
   }
 
+  function playMorphShimmer(isSchwa) {
+    if (!settings.sfxEnabled) return;
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const notes = isSchwa ? [783.99, 659.25] : [1046.5, 1318.51, 1567.98];
+    const peak = isSchwa ? 0.032 : 0.046;
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.038;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0008, t);
+      gain.gain.linearRampToValueAtTime(peak, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0006, t + 0.19);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.21);
+    });
+  }
+
   function playMagicZap() {
     if (!settings.sfxEnabled) return;
     const ctx = ensureAudioCtx();
@@ -935,6 +959,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     ensureAudioCtx,
     playPageFlip,
     playRuneTap,
+    playMorphShimmer,
     playMagicZap,
     playSpellSuccess,
     playMysticSpell,

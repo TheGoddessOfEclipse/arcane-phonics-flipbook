@@ -11,23 +11,23 @@ window.ArcanePhonics = window.ArcanePhonics || {};
 
 (function (ns) {
   const CATEGORY_META = {
-    blank:        { label: '空白卡',       en: 'Blank',            color: '#94a3b8', bg: 'rgba(148,163,184,0.16)', border: 'rgba(148,163,184,0.45)' },
-    consonant:    { label: '單一子音',     en: 'Consonant',        color: '#60a5fa', bg: 'rgba(96,165,250,0.16)',  border: 'rgba(96,165,250,0.5)' },
-    digraph:      { label: '二合/三合子音', en: 'Digraph/Trigraph', color: '#34d399', bg: 'rgba(52,211,153,0.16)',  border: 'rgba(52,211,153,0.5)' },
-    blend:        { label: '雙子音叢集',   en: '2-Letter Blend',   color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  border: 'rgba(56,189,248,0.5)' },
-    r_blend:      { label: 'R-結尾叢集',   en: 'R-Blend Coda',     color: '#818cf8', bg: 'rgba(129,140,248,0.18)', border: 'rgba(129,140,248,0.55)' },
-    blend3:       { label: '三子音/進階叢集', en: '3+ Letter Blend', color: '#22d3ee', bg: 'rgba(34,211,238,0.16)',  border: 'rgba(34,211,238,0.5)' },
-    silent:       { label: '無聲字母組合', en: 'Silent Letters',   color: '#c084fc', bg: 'rgba(192,132,252,0.16)', border: 'rgba(192,132,252,0.5)' },
-    floss:        { label: '雙寫子音 (FLOSS+)', en: 'Doubled Coda', color: '#2dd4bf', bg: 'rgba(45,212,191,0.18)',  border: 'rgba(45,212,191,0.55)' },
-    silent_e_end: { label: '自帶無聲 e 韻尾', en: 'Silent-e Coda',  color: '#f472b6', bg: 'rgba(244,114,182,0.16)', border: 'rgba(244,114,182,0.5)' },
-    short_vowel:  { label: '單一母音',     en: 'Single Vowel',     color: '#fb7185', bg: 'rgba(251,113,133,0.18)', border: 'rgba(251,113,133,0.55)' },
-    vowel_team:   { label: '母音組合',     en: 'Vowel Team',       color: '#fbbf24', bg: 'rgba(251,191,36,0.18)',  border: 'rgba(251,191,36,0.55)' },
-    diphthong:    { label: '雙母音滑音',   en: 'Diphthong',        color: '#fb923c', bg: 'rgba(251,146,60,0.18)',  border: 'rgba(251,146,60,0.55)' },
-    l_vowel:      { label: 'L 控制母音',   en: 'L-Controlled',     color: '#facc15', bg: 'rgba(250,204,21,0.16)',  border: 'rgba(250,204,21,0.5)' },
-    bossy_r:      { label: 'Bossy R 母音', en: 'R-Controlled',     color: '#a78bfa', bg: 'rgba(167,139,250,0.18)', border: 'rgba(167,139,250,0.55)' },
-    magic_e:      { label: '魔法 E',       en: 'Magic E',          color: '#fde047', bg: 'rgba(253,224,71,0.22)',  border: 'rgba(253,224,71,0.75)' },
-    suffix:       { label: '屈折與衍生字尾', en: 'Suffix',          color: '#e879f9', bg: 'rgba(232,121,249,0.18)', border: 'rgba(232,121,249,0.55)' },
-    cle:          { label: 'C-le 穩定音節', en: 'Consonant-le',    color: '#818cf8', bg: 'rgba(129,140,248,0.18)', border: 'rgba(129,140,248,0.55)' }
+    blank:        { label: '空白卡',           en: 'Blank',            color: '#7a746b', bg: 'rgba(122,116,107,0.12)', border: 'rgba(122,116,107,0.34)' },
+    consonant:    { label: '單一子音',         en: 'Consonant',        color: '#3f4b56', bg: 'rgba(63,75,86,0.12)',    border: 'rgba(63,75,86,0.42)' },
+    digraph:      { label: '二合/三合子音',     en: 'Digraph/Trigraph', color: '#2b5448', bg: 'rgba(43,84,72,0.14)',    border: 'rgba(43,84,72,0.45)' },
+    blend:        { label: '雙子音叢集',       en: '2-Letter Blend',   color: '#385263', bg: 'rgba(56,82,99,0.14)',    border: 'rgba(56,82,99,0.44)' },
+    r_blend:      { label: 'R-結尾叢集',       en: 'R-Blend Coda',     color: '#5a4636', bg: 'rgba(90,70,54,0.14)',    border: 'rgba(90,70,54,0.46)' },
+    blend3:       { label: '三子音/進階叢集',   en: '3+ Letter Blend',  color: '#2e4e57', bg: 'rgba(46,78,87,0.14)',    border: 'rgba(46,78,87,0.44)' },
+    silent:       { label: '無聲字母組合',     en: 'Silent Letters',   color: '#5d4452', bg: 'rgba(93,68,82,0.14)',    border: 'rgba(93,68,82,0.46)' },
+    floss:        { label: '雙寫子音 (FLOSS+)', en: 'Doubled Coda',     color: '#345a52', bg: 'rgba(52,90,82,0.14)',    border: 'rgba(52,90,82,0.46)' },
+    silent_e_end: { label: '自帶無聲 e 韻尾',   en: 'Silent-e Coda',    color: '#7a3338', bg: 'rgba(122,51,56,0.14)',   border: 'rgba(122,51,56,0.45)' },
+    short_vowel:  { label: '單一母音',         en: 'Single Vowel',     color: '#8f1d1d', bg: 'rgba(143,29,29,0.14)',   border: 'rgba(143,29,29,0.48)' },
+    vowel_team:   { label: '母音組合',         en: 'Vowel Team',       color: '#8a631f', bg: 'rgba(138,99,31,0.15)',   border: 'rgba(138,99,31,0.52)' },
+    diphthong:    { label: '雙母音滑音',       en: 'Diphthong',        color: '#8c4b23', bg: 'rgba(140,75,35,0.14)',   border: 'rgba(140,75,35,0.48)' },
+    l_vowel:      { label: 'L 控制母音',       en: 'L-Controlled',     color: '#7d6124', bg: 'rgba(125,97,36,0.14)',   border: 'rgba(125,97,36,0.46)' },
+    bossy_r:      { label: 'Bossy R 母音',     en: 'R-Controlled',     color: '#6e3b2e', bg: 'rgba(110,59,46,0.15)',   border: 'rgba(110,59,46,0.5)' },
+    magic_e:      { label: '魔法 E',           en: 'Magic E',          color: '#9c7428', bg: 'rgba(156,116,40,0.18)',  border: 'rgba(156,116,40,0.62)' },
+    suffix:       { label: '屈折與衍生字尾',   en: 'Suffix',           color: '#68454d', bg: 'rgba(104,69,77,0.14)',   border: 'rgba(104,69,77,0.48)' },
+    cle:          { label: 'C-le 穩定音節',    en: 'Consonant-le',     color: '#4e5263', bg: 'rgba(78,82,99,0.14)',    border: 'rgba(78,82,99,0.46)' }
   };
 
   function g(text, cat, ipa, tts, example, tier, extra) {

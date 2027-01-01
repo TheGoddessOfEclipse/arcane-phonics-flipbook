@@ -59,12 +59,26 @@ window.ArcanePhonics = window.ArcanePhonics || {};
   function parseArpabetVowels(pronStr) {
     if (!pronStr || typeof pronStr !== 'string') return [];
     const tokens = pronStr.trim().split(/\s+/);
+    const vowelIndices = [];
+    tokens.forEach((tok, idx) => {
+      if (/[012]$/.test(tok)) vowelIndices.push(idx);
+    });
+
     const vowels = [];
-    tokens.forEach(tok => {
-      if (!/[012]$/.test(tok)) return;
+    vowelIndices.forEach((vIdx, sIdx) => {
+      const tok = tokens[vIdx];
       const base = tok.replace(/[012]$/, '');
       const spec = ARPABET_VOWEL_MAP[tok] || ARPABET_VOWEL_MAP[base];
-      if (spec) vowels.push(Object.assign({ arpabet: tok }, spec));
+      if (!spec) return;
+
+      // Capture consonant tokens immediately before & after this vowel nucleus for consonant disambiguation
+      // (e.g. Greek ch->K in matriarch/character/school/stomach, French ch->SH in chef/machine, soft c/g!)
+      const prevVIdx = sIdx > 0 ? vowelIndices[sIdx - 1] : -1;
+      const nextVIdx = sIdx < vowelIndices.length - 1 ? vowelIndices[sIdx + 1] : tokens.length;
+      const onsetPhones = tokens.slice(prevVIdx + 1, vIdx);
+      const codaPhones = tokens.slice(vIdx + 1, nextVIdx);
+
+      vowels.push(Object.assign({ arpabet: tok, onsetPhones, codaPhones }, spec));
     });
     return vowels;
   }

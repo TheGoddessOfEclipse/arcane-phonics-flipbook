@@ -6,14 +6,17 @@
   <title>Arcane Phonics Grimoire ✨ 魔法自然發音翻翻書</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- Subtle Starry Nebula Background & Interactive Particle Canvas -->
+  <!-- Gothic Dark-Academia Atmospheric Backdrops & Interactive Candlelight Canvas -->
   <div class="arcane-bg" aria-hidden="true">
+    <div class="gothic-hero-backdrop"></div>
+    <div class="gothic-alley-backdrop"></div>
     <div class="nebula nebula-1"></div>
     <div class="nebula nebula-2"></div>
+    <div class="film-grain"></div>
   </div>
   <canvas id="vfx-canvas" aria-hidden="true"></canvas>
 
@@ -28,12 +31,12 @@
 
       <!-- Integrated Word-to-Flipbook Search Pill -->
       <form class="word-decompose-bar" id="word-decompose-form" autocomplete="off">
-        <span class="decompose-icon" aria-hidden="true">🔮</span>
+        <span class="decompose-icon" aria-hidden="true">⌕</span>
         <input
           type="text"
           id="word-decompose-input"
           class="decompose-input"
-          placeholder="輸入單字自動拆解音節（如 dictionary, unforgettable）"
+          placeholder="輸入單字自動拆解音節（dictionary, matriarchal...）"
           maxlength="32"
           spellcheck="false"
           aria-label="輸入英文單字拆解成翻翻書音節"
@@ -56,8 +59,9 @@
 
     <!-- Main Spellbook Stage -->
     <main class="grimoire-stage">
-      <!-- Clean Floating Word Result Display -->
+      <!-- Editorial Cinema Word Result Showcase -->
       <section class="spell-result-panel" id="spell-result-panel">
+        <p class="spell-eyebrow">PHONICS GRIMOIRE · 音節魔典</p>
         <div class="spell-word-main">
           <span class="spell-emoji" id="result-emoji">🛡️</span>
           <button type="button" class="spell-word-display" id="result-word" title="點擊朗讀完整單字">knight</button>
@@ -106,20 +110,20 @@
         <svg class="magic-e-svg" id="magic-e-svg" aria-hidden="true">
           <defs>
             <linearGradient id="magicEGrad" x1="100%" y1="0%" x2="0%" y2="0%">
-              <stop offset="0%" stop-color="#fde047" />
-              <stop offset="50%" stop-color="#f472b6" />
-              <stop offset="100%" stop-color="#38bdf8" />
+              <stop offset="0%" stop-color="#e5c88c" />
+              <stop offset="50%" stop-color="#b8322a" />
+              <stop offset="100%" stop-color="#f3e6c8" />
             </linearGradient>
             <filter id="magicGlow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feGaussianBlur stdDeviation="3" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
           </defs>
-          <path id="magic-e-path" d="" fill="none" stroke="url(#magicEGrad)" stroke-width="3" stroke-linecap="round" filter="url(#magicGlow)" />
-          <circle id="magic-e-spark" r="4.5" fill="#fffbeb" filter="url(#magicGlow)" />
+          <path id="magic-e-path" d="" fill="none" stroke="url(#magicEGrad)" stroke-width="2.6" stroke-linecap="round" filter="url(#magicGlow)" />
+          <circle id="magic-e-spark" r="4.5" fill="#f6ebd4" filter="url(#magicGlow)" />
         </svg>
 
         <!-- Dynamic 1–5 Syllable Flip Columns Stage -->
@@ -127,17 +131,17 @@
           <!-- Dynamically rendered by app.js -->
         </div>
 
-        <!-- Clean Primary Action Dock -->
+        <!-- Editorial Primary Action Dock -->
         <div class="wand-controls">
-          <button id="btn-shuffle-real" class="secondary-wand-btn" title="隨機真字 (R)">🎲 隨機真字</button>
+          <button id="btn-shuffle-real" class="secondary-wand-btn" title="隨機真字 (R)">隨機真字 →</button>
 
           <button id="btn-cast-spell" class="cast-spell-btn" title="逐音拼讀並施放魔法 (Space)">
-            <span class="wand-icon">🪄</span>
             <span class="cast-text">施法拼讀</span>
+            <span class="cast-arrow" aria-hidden="true">→</span>
             <span class="cast-shimmer" aria-hidden="true"></span>
           </button>
 
-          <button id="btn-shuffle-any" class="secondary-wand-btn" title="隨機混搭（含假字）">🌪️ 隨機混搭</button>
+          <button id="btn-shuffle-any" class="secondary-wand-btn" title="隨機混搭（含假字）">隨機混搭 →</button>
         </div>
 
         <p class="hint-line">點擊發音 · 長按錄音 · 滾輪翻頁 · 兩指縮放切換 1～5 音節</p>
@@ -145,10 +149,16 @@
 
       <!-- Auto-Hidden Collected Spells Bar (only appears after collecting real words!) -->
       <section class="history-bar" id="history-bar" hidden>
-        <span class="history-title">✨ 已收集</span>
+        <span class="history-title">✦ 已收集</span>
         <div class="history-chips" id="history-chips"></div>
       </section>
     </main>
+
+    <!-- Editorial Gothic Footer -->
+    <footer class="grimoire-footer">
+      <span class="footer-brand">ARCANE PHONICS</span>
+      <span class="footer-motto">NO SILENT LETTERS LEFT UNSPOKEN.</span>
+    </footer>
   </div>
 
   <!-- Rune Picker & Card Manager Modal -->
