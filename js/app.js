@@ -439,7 +439,11 @@
     const displaySyls = previewChunks.join(' · ');
 
     ns.Audio.playMagicZap();
-    ns.VFX.grandSpellExplosion(el.flipbookFrame, true);
+    const cascadeTargets = sylCount > 1
+      ? el.syllablesStage.querySelectorAll('.syllable-tray')
+      : el.syllablesStage.querySelectorAll('.flip-card');
+    if (ns.VFX.cascadeElements) ns.VFX.cascadeElements(cascadeTargets, '#f6d574');
+    setTimeout(() => ns.VFX.grandSpellExplosion(el.resultPanel, true), 180);
     showZoomToast(`✨「${result.word}」→ ${sylCount} 音節：${displaySyls}`);
 
     // Speak the full word cleanly after a brief sparkle beat
@@ -916,6 +920,7 @@
     const analysis = getCurrentAnalysis();
     if (!analysis.isMagicE || !state.showSlot4) {
       el.magicESvg.classList.remove('active');
+      if (ns.VFX.clearMagicEArc) ns.VFX.clearMagicEArc();
       return;
     }
 
@@ -924,6 +929,7 @@
     const sufCardEl = getCardEl(lastIdx, 'suffix');
     if (!midCardEl || !sufCardEl) {
       el.magicESvg.classList.remove('active');
+      if (ns.VFX.clearMagicEArc) ns.VFX.clearMagicEArc();
       return;
     }
 
@@ -943,6 +949,14 @@
     el.magicESpark.setAttribute('cx', endX);
     el.magicESpark.setAttribute('cy', endY);
     el.magicESvg.classList.add('active');
+
+    if (ns.VFX.setMagicEArc) {
+      ns.VFX.setMagicEArc(
+        frameRect.left + startX, frameRect.top + startY,
+        frameRect.left + ctrlX, frameRect.top + ctrlY,
+        frameRect.left + endX, frameRect.top + endY
+      );
+    }
   }
 
   function renderAll(deferArc) {
@@ -1081,7 +1095,8 @@
     if (card) {
       card.classList.add('is-speaking');
       setTimeout(() => card.classList.remove('is-speaking'), 460);
-      ns.VFX.burstAtElement(card, meta.color, 15);
+      if (ns.VFX.runePulse) ns.VFX.runePulse(card, meta.color);
+      else ns.VFX.burstAtElement(card, meta.color, 15);
     }
     ns.Audio.playRuneTap(toneIdx || 0);
 
@@ -1158,7 +1173,8 @@
 
           if (card) card.classList.add('is-speaking');
           ns.Audio.playRuneTap(st.toneIdx);
-          ns.VFX.burstAtElement(card, meta.color, 14);
+          if (ns.VFX.runePulse) ns.VFX.runePulse(card, meta.color);
+          else ns.VFX.burstAtElement(card, meta.color, 14);
 
           if (st.slot === 'suffix' && analysis.isMagicE) {
             ns.Audio.playMagicZap();
@@ -1187,7 +1203,8 @@
 
           cards.forEach(c => c.classList.add('is-speaking'));
           ns.Audio.playRuneTap(s);
-          ns.VFX.burstAtElement(tray, '#fde047', 16);
+          if (ns.VFX.runePulse) ns.VFX.runePulse(tray, '#f6d574');
+          else ns.VFX.burstAtElement(tray, '#fde047', 16);
 
           await speakSyllableChunk(s, analysis);
           await wait(70);
@@ -1203,6 +1220,13 @@
         finalAnalysis = getCurrentAnalysis();
         renderResultPanel(finalAnalysis, false);
       }
+
+      // Converging golden wand ribbon soaring up into the revealed word before the Sacred Geometry sigil blooms!
+      const launchOrigin = state.syllableCount === 1
+        ? (steps.length ? getCardEl(steps[steps.length - 1].sylIdx, steps[steps.length - 1].slot) : el.flipbookFrame)
+        : (el.syllablesStage.querySelector(`.syllable-tray[data-syl-idx="${state.syllableCount - 1}"]`) || el.flipbookFrame);
+      ns.VFX.castBeam(launchOrigin, el.resultPanel, finalAnalysis.isRealWord ? '#fde047' : '#c084fc', 38);
+      await wait(160);
 
       el.resultPanel.classList.remove('is-casting');
       void el.resultPanel.offsetWidth;
@@ -1286,10 +1310,12 @@
 
   // ==================== Shuffle Actions ====================
   function animateAllCards() {
-    el.syllablesStage.querySelectorAll('.flip-card').forEach(card => {
-      card.classList.remove('anim-flip-next', 'anim-flip-prev');
-      void card.offsetWidth;
-      card.classList.add('anim-flip-next');
+    el.syllablesStage.querySelectorAll('.flip-card').forEach((card, idx) => {
+      setTimeout(() => {
+        card.classList.remove('anim-flip-next', 'anim-flip-prev');
+        void card.offsetWidth;
+        card.classList.add('anim-flip-next');
+      }, Math.min(idx, 12) * 32);
     });
   }
 
@@ -2228,6 +2254,7 @@
     });
 
     window.addEventListener('resize', () => requestAnimationFrame(updateMagicEArc));
+    window.addEventListener('scroll', () => requestAnimationFrame(updateMagicEArc), { passive: true });
     bindPinchZoom();
   }
 

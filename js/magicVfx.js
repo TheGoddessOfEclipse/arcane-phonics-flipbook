@@ -1,7 +1,12 @@
 /**
- * Arcane Phonics Grimoire - Magical Particle & Spell VFX Canvas Engine
- * Renders ambient starry stardust, drifting runes, localized card-flip sparkles,
- * blending wand trails, and grand spellcasting bursts.
+ * Arcane Phonics Grimoire - Exquisite Arcane VFX Engine 2.0
+ * Features:
+ * - Additive luminous blending ('lighter') for true radiant magic glow
+ * - Multi-layered counter-rotating Sacred Geometry Magic Circles (hexagram/octagram + rune ticks)
+ * - Silky Bezier dual-helix energy ribbons with comet tails & anamorphic arrival flares
+ * - Quadratic-curve 4-point diamond stars & swirling golden stardust motes
+ * - Living Magic-E continuous energy stream between silent 'e' and vowel
+ * - Subtle cosmic shooting stars & lightweight pointer fairy-dust trails
  */
 window.ArcanePhonics = window.ArcanePhonics || {};
 
@@ -12,13 +17,23 @@ window.ArcanePhonics = window.ArcanePhonics || {};
   let height = 0;
   let dpr = 1;
   let running = false;
+  let reducedMotion = false;
+  let lastFrameTs = 0;
+  let nextShootingStarAt = 0;
 
   const ambientParticles = [];
+  const shootingStars = [];
+  const magicCircles = [];
   const burstParticles = [];
-  const shockwaves = [];
   const shootingBeams = [];
+  const flares = [];
+  const ripples = [];
 
-  const RUNE_GLYPHS = ['✦', '✧', '⋆', '✺', '✵', '⊹'];
+  // Persistent living Magic-E stream coordinates (viewport space)
+  let magicEStream = null; // { x1, y1, cx, cy, x2, y2, t, moteTimer }
+
+  const RUNE_GLYPHS = ['✦', '✧', '⋆', '⊹', '✵', '⟡', '◇', '✺'];
+  const RING_GLYPHS = ['✦', '⟡', '✧', '☉', '⋆', '☽', '⊹', '✵'];
 
   function resize() {
     if (!canvas) return;
@@ -34,174 +49,608 @@ window.ArcanePhonics = window.ArcanePhonics || {};
 
   function seedAmbient() {
     ambientParticles.length = 0;
-    const count = Math.min(68, Math.floor((window.innerWidth * window.innerHeight) / 22000) + 28);
-    const palette = ['#fde047', '#c084fc', '#60a5fa', '#38bdf8', '#f472b6', '#ffffff'];
+    const area = window.innerWidth * window.innerHeight;
+    const count = reducedMotion ? 18 : Math.min(72, Math.floor(area / 20000) + 28);
+    const palette = ['#fef08a', '#f6d574', '#d8b4fe', '#93c5fd', '#67e8f9', '#f9a8d4', '#ffffff'];
     for (let i = 0; i < count; i++) {
+      const depth = Math.random(); // 0 = far/tiny, 1 = close/bright
+      const isDiamond = depth > 0.78;
       ambientParticles.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: Math.random() * 2.1 + 0.6,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: -(Math.random() * 0.35 + 0.08),
-        alpha: Math.random() * 0.55 + 0.2,
-        twinkleSpeed: Math.random() * 0.025 + 0.008,
+        r: isDiamond ? (Math.random() * 2.4 + 2.2) : (0.5 + depth * 1.5),
+        vx: (Math.random() - 0.5) * (0.08 + depth * 0.16),
+        vy: -(0.05 + depth * 0.22),
+        swayPhase: Math.random() * Math.PI * 2,
+        swaySpeed: 0.006 + Math.random() * 0.01,
+        alpha: 0.16 + depth * 0.42,
+        twinkleSpeed: 0.012 + Math.random() * 0.025,
         twinklePhase: Math.random() * Math.PI * 2,
-        color: palette[Math.floor(Math.random() * palette.length)]
+        color: palette[Math.floor(Math.random() * palette.length)],
+        isDiamond
       });
     }
   }
 
-  function drawStar(c, x, y, outerR, innerR, points) {
+  // Graceful curved 4-point diamond star (anime / luxury fantasy starlight)
+  function drawCurvedStar(c, x, y, r, rot) {
+    c.save();
+    c.translate(x, y);
+    if (rot) c.rotate(rot);
+    const ctrl = r * 0.18;
     c.beginPath();
-    for (let i = 0; i < points * 2; i++) {
-      const r = i % 2 === 0 ? outerR : innerR;
-      const a = (i * Math.PI) / points - Math.PI / 2;
-      const px = x + Math.cos(a) * r;
-      const py = y + Math.sin(a) * r;
+    c.moveTo(0, -r);
+    c.quadraticCurveTo(ctrl, -ctrl, r, 0);
+    c.quadraticCurveTo(ctrl, ctrl, 0, r);
+    c.quadraticCurveTo(-ctrl, ctrl, -r, 0);
+    c.quadraticCurveTo(-ctrl, -ctrl, 0, -r);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  // Anamorphic cross flare with soft radial core
+  function drawFlare(c, x, y, r, color, alpha, rot) {
+    if (alpha <= 0.01 || r <= 0.5) return;
+    c.save();
+    c.translate(x, y);
+    if (rot) c.rotate(rot);
+    c.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+    // Soft radial bloom
+    const grad = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.28, color);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = grad;
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.fill();
+
+    // Horizontal & vertical luminous needle rays
+    const drawRay = (len, thick) => {
+      const rg = c.createLinearGradient(-len, 0, len, 0);
+      rg.addColorStop(0, 'rgba(255,255,255,0)');
+      rg.addColorStop(0.42, color);
+      rg.addColorStop(0.5, '#ffffff');
+      rg.addColorStop(0.58, color);
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = rg;
+      c.beginPath();
+      c.ellipse(0, 0, len, thick, 0, 0, Math.PI * 2);
+      c.fill();
+    };
+
+    drawRay(r * 1.65, Math.max(1.2, r * 0.065));
+    c.rotate(Math.PI / 2);
+    drawRay(r * 1.25, Math.max(1.0, r * 0.055));
+    c.restore();
+  }
+
+  // Sacred Geometry Polygon Star (Hexagram / Octagram)
+  function drawInscribedStar(c, radius, sides, offsetAngle) {
+    c.beginPath();
+    for (let i = 0; i <= sides; i++) {
+      const a = offsetAngle + (i * Math.PI * 2) / sides;
+      const px = Math.cos(a) * radius;
+      const py = Math.sin(a) * radius;
       if (i === 0) c.moveTo(px, py);
       else c.lineTo(px, py);
     }
     c.closePath();
-    c.fill();
+    c.stroke();
   }
 
-  function tick() {
+  // Draw a complete multi-layered rotating Arcane Magic Circle
+  function drawMagicCircle(c, mc) {
+    const progress = mc.age / mc.duration;
+    // Smooth ease-out expansion + graceful fade-in & fade-out
+    const easeOut = 1 - Math.pow(1 - Math.min(1, progress * 1.45), 3);
+    const r = mc.startR + (mc.maxR - mc.startR) * easeOut;
+
+    let alpha;
+    if (progress < 0.16) {
+      alpha = (progress / 0.16) * mc.peakAlpha;
+    } else {
+      alpha = Math.pow(1 - (progress - 0.16) / 0.84, 1.55) * mc.peakAlpha;
+    }
+    if (alpha <= 0.008) return;
+
+    c.save();
+    c.translate(mc.x, mc.y);
+    c.globalAlpha = alpha;
+
+    // 1. Soft center volumetric aura
+    const aura = c.createRadialGradient(0, 0, 0, 0, 0, r * 1.15);
+    aura.addColorStop(0, mc.coreColor);
+    aura.addColorStop(0.45, mc.softColor);
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = aura;
+    c.beginPath();
+    c.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+    c.fill();
+
+    // 2. Outer rotating ring + astrological degree ticks
+    c.save();
+    c.rotate(mc.rotOuter);
+    c.strokeStyle = mc.color;
+    c.lineWidth = mc.lineWidth;
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.stroke();
+
+    c.lineWidth = mc.lineWidth * 0.65;
+    c.globalAlpha = alpha * 0.72;
+    c.beginPath();
+    c.arc(0, 0, r * 0.91, 0, Math.PI * 2);
+    c.stroke();
+
+    // Fine compass notches between outer & double ring
+    const tickCount = mc.detailed ? 24 : 12;
+    for (let t = 0; t < tickCount; t++) {
+      const a = (t * Math.PI * 2) / tickCount;
+      const major = t % 3 === 0;
+      const rIn = r * (major ? 0.87 : 0.91);
+      const rOut = r * (major ? 1.04 : 1.0);
+      c.beginPath();
+      c.moveTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+      c.lineTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
+      c.stroke();
+    }
+
+    // Orbiting arcane glyphs along the outer ring (for grand circles)
+    if (mc.detailed && r > 44) {
+      c.fillStyle = '#fffbeb';
+      c.font = `${Math.max(8, Math.round(r * 0.09))}px serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      for (let g = 0; g < RING_GLYPHS.length; g++) {
+        const a = (g * Math.PI * 2) / RING_GLYPHS.length;
+        const gx = Math.cos(a) * (r * 0.955);
+        const gy = Math.sin(a) * (r * 0.955);
+        c.save();
+        c.translate(gx, gy);
+        c.rotate(a + Math.PI / 2);
+        c.fillText(RING_GLYPHS[g], 0, 0);
+        c.restore();
+      }
+    }
+    c.restore();
+
+    // 3. Counter-rotating Sacred Geometry Star (Hexagram or Octagram)
+    if (mc.detailed) {
+      c.save();
+      c.rotate(mc.rotInner);
+      c.strokeStyle = mc.secondaryColor;
+      c.lineWidth = mc.lineWidth * 0.72;
+      c.globalAlpha = alpha * 0.82;
+
+      const sides = mc.octagram ? 4 : 3;
+      const starR = r * 0.84;
+      drawInscribedStar(c, starR, sides, 0);
+      drawInscribedStar(c, starR, sides, Math.PI / sides);
+
+      // Inner delicate dashed rune ring
+      c.setLineDash([6, 6]);
+      c.lineWidth = mc.lineWidth * 0.55;
+      c.beginPath();
+      c.arc(0, 0, r * 0.52, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+      c.restore();
+    }
+
+    c.restore();
+  }
+
+  function spawnShootingStar() {
+    if (reducedMotion || width < 320) return;
+    const fromLeft = Math.random() < 0.65;
+    const startX = fromLeft ? Math.random() * width * 0.65 : width * (0.35 + Math.random() * 0.65);
+    const startY = Math.random() * height * 0.32;
+    const angle = fromLeft ? (0.32 + Math.random() * 0.25) : (Math.PI - 0.32 - Math.random() * 0.25);
+    const speed = 7 + Math.random() * 4.5;
+    shootingStars.push({
+      x: startX,
+      y: startY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      len: 75 + Math.random() * 65,
+      alpha: 0,
+      life: 0,
+      maxLife: 44 + Math.random() * 24,
+      color: Math.random() < 0.5 ? '#fef08a' : '#bae6fd'
+    });
+  }
+
+  function evalQuadBezier(x1, y1, cx, cy, x2, y2, t) {
+    const inv = 1 - t;
+    return {
+      x: inv * inv * x1 + 2 * inv * t * cx + t * t * x2,
+      y: inv * inv * y1 + 2 * inv * t * cy + t * t * y2,
+      tx: 2 * inv * (cx - x1) + 2 * t * (x2 - cx),
+      ty: 2 * inv * (cy - y1) + 2 * t * (y2 - cy)
+    };
+  }
+
+  function tick(ts) {
     if (!running || !ctx) return;
+    const dt = lastFrameTs ? Math.min(2.2, (ts - lastFrameTs) / 16.667) : 1;
+    lastFrameTs = ts;
+
     ctx.clearRect(0, 0, width, height);
 
-    // 1. Ambient stardust & fireflies
+    // 0. Schedule occasional distant shooting stars
+    if (!reducedMotion && ts > nextShootingStarAt) {
+      if (nextShootingStarAt > 0) spawnShootingStar();
+      nextShootingStarAt = ts + 5200 + Math.random() * 5800;
+    }
+
+    // 1. Ambient Dreamy Starfield (normal blend for subtle depth)
     for (let i = 0; i < ambientParticles.length; i++) {
       const p = ambientParticles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.twinklePhase += p.twinkleSpeed;
+      p.swayPhase += p.swaySpeed * dt;
+      p.x += (p.vx + Math.sin(p.swayPhase) * 0.08) * dt;
+      p.y += p.vy * dt;
+      p.twinklePhase += p.twinkleSpeed * dt;
 
-      if (p.y < -10) {
-        p.y = height + 10;
+      if (p.y < -12) {
+        p.y = height + 12;
         p.x = Math.random() * width;
       }
-      if (p.x < -10) p.x = width + 10;
-      if (p.x > width + 10) p.x = -10;
+      if (p.x < -12) p.x = width + 12;
+      if (p.x > width + 12) p.x = -12;
 
-      const a = p.alpha * (0.55 + 0.45 * Math.sin(p.twinklePhase));
+      const twinkle = 0.45 + 0.55 * Math.sin(p.twinklePhase);
+      const a = p.alpha * twinkle;
+
       ctx.save();
       ctx.globalAlpha = a;
       ctx.fillStyle = p.color;
-      ctx.shadowBlur = p.r * 5;
-      ctx.shadowColor = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 2. Shockwave Arcane Rings
-    for (let i = shockwaves.length - 1; i >= 0; i--) {
-      const sw = shockwaves[i];
-      sw.r += sw.speed;
-      sw.alpha *= 0.945;
-      sw.rotation += 0.025;
-
-      if (sw.alpha < 0.015 || sw.r > sw.maxR) {
-        shockwaves.splice(i, 1);
-        continue;
-      }
-
-      ctx.save();
-      ctx.translate(sw.x, sw.y);
-      ctx.rotate(sw.rotation);
-      ctx.globalAlpha = sw.alpha;
-      ctx.strokeStyle = sw.color;
-      ctx.lineWidth = sw.lineWidth;
-      ctx.shadowBlur = 18;
-      ctx.shadowColor = sw.color;
-
-      // Outer dashed arcane ring
-      ctx.setLineDash([12, 8]);
-      ctx.beginPath();
-      ctx.arc(0, 0, sw.r, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Inner solid ring
-      ctx.setLineDash([]);
-      ctx.lineWidth = sw.lineWidth * 0.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, sw.r * 0.82, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 3. Shooting Wand Beams
-    for (let i = shootingBeams.length - 1; i >= 0; i--) {
-      const b = shootingBeams[i];
-      b.t += b.speed;
-      if (b.t >= 1) {
-        shootingBeams.splice(i, 1);
-        continue;
-      }
-      const cx = b.x1 + (b.x2 - b.x1) * b.t;
-      const cy = b.y1 + (b.y2 - b.y1) * b.t - Math.sin(b.t * Math.PI) * b.arcHeight;
-
-      // Spawn trail sparks along beam
-      for (let k = 0; k < 2; k++) {
-        burstParticles.push({
-          x: cx + (Math.random() - 0.5) * 8,
-          y: cy + (Math.random() - 0.5) * 8,
-          vx: (Math.random() - 0.5) * 1.4,
-          vy: (Math.random() - 0.5) * 1.4 - 0.3,
-          size: Math.random() * 4 + 2,
-          alpha: 0.95,
-          decay: 0.045,
-          color: b.color,
-          shape: 'star',
-          gravity: 0.02
-        });
-      }
-
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      ctx.shadowBlur = 22;
-      ctx.shadowColor = b.color;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 4. Burst sparkles & floating glyphs
-    for (let i = burstParticles.length - 1; i >= 0; i--) {
-      const p = burstParticles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += p.gravity;
-      p.vx *= 0.985;
-      p.alpha -= p.decay;
-
-      if (p.alpha <= 0.01) {
-        burstParticles.splice(i, 1);
-        continue;
-      }
-
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, p.alpha);
-      ctx.fillStyle = p.color;
-      ctx.shadowBlur = 12;
-      ctx.shadowColor = p.color;
-
-      if (p.shape === 'star') {
-        drawStar(ctx, p.x, p.y, p.size, p.size * 0.42, 4);
-      } else if (p.shape === 'glyph') {
-        ctx.font = `${Math.round(p.size * 2.4)}px serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(p.glyph, p.x, p.y);
+      if (p.isDiamond) {
+        drawCurvedStar(ctx, p.x, p.y, p.r * (0.85 + 0.3 * twinkle), p.twinklePhase * 0.15);
       } else {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * 0.65, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
     }
+
+    // Switch to ADDITIVE ('lighter') blending for all radiant arcane magic layers!
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // 2. Distant Cosmic Shooting Stars
+    for (let i = shootingStars.length - 1; i >= 0; i--) {
+      const s = shootingStars[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life += dt;
+      const prog = s.life / s.maxLife;
+      if (prog >= 1) {
+        shootingStars.splice(i, 1);
+        continue;
+      }
+      const alpha = prog < 0.2 ? (prog / 0.2) * 0.55 : (1 - (prog - 0.2) / 0.8) * 0.55;
+      const mag = Math.hypot(s.vx, s.vy) || 1;
+      const tailX = s.x - (s.vx / mag) * s.len;
+      const tailY = s.y - (s.vy / mag) * s.len;
+
+      const grad = ctx.createLinearGradient(tailX, tailY, s.x, s.y);
+      grad.addColorStop(0, 'rgba(255,255,255,0)');
+      grad.addColorStop(0.75, s.color);
+      grad.addColorStop(1, '#ffffff');
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(s.x, s.y);
+      ctx.stroke();
+      drawCurvedStar(ctx, s.x, s.y, 4.2, 0);
+      ctx.restore();
+    }
+
+    // 3. Living Magic-E Continuous Energy Stream (silent 'e' -> vowel!)
+    if (magicEStream && !reducedMotion) {
+      magicEStream.t += 0.014 * dt;
+      if (magicEStream.t > 1) {
+        magicEStream.t -= 1;
+        // Gentle arrival pulse on the boosted vowel
+        flares.push({
+          x: magicEStream.x2,
+          y: magicEStream.y2,
+          r: 18,
+          maxR: 26,
+          alpha: 0.65,
+          decay: 0.045,
+          color: '#fde047',
+          rot: Math.random() * 0.6
+        });
+      }
+      const pt = evalQuadBezier(
+        magicEStream.x1, magicEStream.y1,
+        magicEStream.cx, magicEStream.cy,
+        magicEStream.x2, magicEStream.y2,
+        magicEStream.t
+      );
+
+      // Draw luminous moving comet segment along the arc
+      const trailSteps = 10;
+      for (let k = 0; k < trailSteps; k++) {
+        const tt = Math.max(0, magicEStream.t - k * 0.016);
+        const tp = evalQuadBezier(
+          magicEStream.x1, magicEStream.y1,
+          magicEStream.cx, magicEStream.cy,
+          magicEStream.x2, magicEStream.y2,
+          tt
+        );
+        const frac = 1 - k / trailSteps;
+        ctx.save();
+        ctx.globalAlpha = frac * 0.68;
+        ctx.fillStyle = k < 3 ? '#ffffff' : (k < 6 ? '#fde047' : '#f472b6');
+        ctx.beginPath();
+        ctx.arc(tp.x, tp.y, 1.5 + frac * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      drawFlare(ctx, pt.x, pt.y, 13, '#fde047', 0.72, magicEStream.t * 4);
+
+      // Shed tiny floating golden fairy dust off the stream
+      magicEStream.moteTimer = (magicEStream.moteTimer || 0) + dt;
+      if (magicEStream.moteTimer >= 4.5) {
+        magicEStream.moteTimer = 0;
+        burstParticles.push({
+          x: pt.x + (Math.random() - 0.5) * 6,
+          y: pt.y + (Math.random() - 0.5) * 6,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: -0.35 - Math.random() * 0.45,
+          size: 2.2 + Math.random() * 2.4,
+          alpha: 0.85,
+          life: 0,
+          maxLife: 30 + Math.random() * 18,
+          color: Math.random() < 0.6 ? '#fde047' : '#f9a8d4',
+          shape: 'diamond',
+          gravity: -0.004,
+          drag: 0.985,
+          rot: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 0.08,
+          swirlPhase: Math.random() * Math.PI * 2,
+          swirlAmp: 0.14
+        });
+      }
+    }
+
+    // 4. Sacred Geometry Magic Circles
+    for (let i = magicCircles.length - 1; i >= 0; i--) {
+      const mc = magicCircles[i];
+      mc.age += dt;
+      mc.rotOuter += mc.rotSpeed * dt;
+      mc.rotInner -= mc.rotSpeed * 1.45 * dt;
+      if (mc.age >= mc.duration) {
+        magicCircles.splice(i, 1);
+        continue;
+      }
+      drawMagicCircle(ctx, mc);
+    }
+
+    // 5. Crisp Expanding Light Ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.age += dt;
+      const prog = rp.age / rp.duration;
+      if (prog >= 1) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      const ease = 1 - Math.pow(1 - prog, 3);
+      const r = rp.startR + (rp.maxR - rp.startR) * ease;
+      const alpha = (1 - prog) * (1 - prog) * rp.alpha;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = rp.color;
+      ctx.lineWidth = Math.max(0.8, rp.lineWidth * (1 - prog * 0.6));
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. Silky Dual-Helix Shooting Wand Ribbons
+    for (let i = shootingBeams.length - 1; i >= 0; i--) {
+      const b = shootingBeams[i];
+      b.t += b.speed * dt;
+
+      if (b.t <= 1) {
+        const pt = evalQuadBezier(b.x1, b.y1, b.cx, b.cy, b.x2, b.y2, b.t);
+        const mag = Math.hypot(pt.tx, pt.ty) || 1;
+        const nx = -pt.ty / mag;
+        const ny = pt.tx / mag;
+        const wave = Math.sin(b.t * Math.PI * 4.5 + b.phase) * (11 * Math.sin(b.t * Math.PI));
+
+        b.trail.push({
+          x: pt.x,
+          y: pt.y,
+          hx: pt.x + nx * wave,
+          hy: pt.y + ny * wave
+        });
+        if (b.trail.length > 20) b.trail.shift();
+
+        // Emit delicate diamond sparks along ribbon
+        if (Math.random() < 0.72) {
+          burstParticles.push({
+            x: pt.x + (Math.random() - 0.5) * 10,
+            y: pt.y + (Math.random() - 0.5) * 10,
+            vx: (Math.random() - 0.5) * 1.1,
+            vy: (Math.random() - 0.5) * 1.1 - 0.35,
+            size: Math.random() * 3.8 + 2.0,
+            alpha: 0.95,
+            life: 0,
+            maxLife: 24 + Math.random() * 14,
+            color: Math.random() < 0.35 ? '#ffffff' : b.color,
+            shape: 'diamond',
+            gravity: 0.008,
+            drag: 0.96,
+            rot: Math.random() * Math.PI,
+            vRot: (Math.random() - 0.5) * 0.12,
+            swirlPhase: Math.random() * Math.PI * 2,
+            swirlAmp: 0.18
+          });
+        }
+
+        // Arrival impact bloom once when crossing t >= 1
+        if (b.t >= 1 && !b.impacted) {
+          b.impacted = true;
+          flares.push({
+            x: b.x2,
+            y: b.y2,
+            r: 10,
+            maxR: 42,
+            alpha: 0.95,
+            decay: 0.055,
+            color: b.color,
+            rot: Math.random() * Math.PI
+          });
+          ripples.push({
+            x: b.x2,
+            y: b.y2,
+            startR: 6,
+            maxR: 52,
+            age: 0,
+            duration: 24,
+            alpha: 0.75,
+            lineWidth: 2,
+            color: b.color
+          });
+        }
+      } else {
+        // Gracefully retract tail after head arrives
+        b.trail.shift();
+        if (b.trail.length < 2) {
+          shootingBeams.splice(i, 1);
+          continue;
+        }
+      }
+
+      // Render tapered glowing energy ribbon + secondary helix filament
+      if (b.trail.length >= 2) {
+        for (let k = 1; k < b.trail.length; k++) {
+          const p0 = b.trail[k - 1];
+          const p1 = b.trail[k];
+          const frac = k / b.trail.length;
+
+          // Colored outer glow stroke
+          ctx.save();
+          ctx.globalAlpha = frac * 0.55;
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = frac * 8.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+
+          // Pure white hot inner core
+          ctx.globalAlpha = frac * 0.92;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = frac * 2.6;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+
+          // Orbiting gold/cyan secondary helix filament
+          ctx.globalAlpha = frac * 0.58;
+          ctx.strokeStyle = b.helixColor;
+          ctx.lineWidth = frac * 2.0;
+          ctx.beginPath();
+          ctx.moveTo(p0.hx, p0.hy);
+          ctx.lineTo(p1.hx, p1.hy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Head star-flare while traveling
+        if (b.t <= 1) {
+          const head = b.trail[b.trail.length - 1];
+          drawFlare(ctx, head.x, head.y, 18, b.color, 0.95, b.t * 5);
+        }
+      }
+    }
+
+    // 7. Anamorphic Star Flares
+    for (let i = flares.length - 1; i >= 0; i--) {
+      const f = flares[i];
+      f.r += (f.maxR - f.r) * 0.22 * dt;
+      f.alpha -= f.decay * dt;
+      f.rot += 0.025 * dt;
+      if (f.alpha <= 0.01) {
+        flares.splice(i, 1);
+        continue;
+      }
+      drawFlare(ctx, f.x, f.y, f.r, f.color, f.alpha, f.rot);
+    }
+
+    // 8. Swirling Diamond Stars, Glowing Orbs & Floating Rune Glyphs
+    for (let i = burstParticles.length - 1; i >= 0; i--) {
+      const p = burstParticles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        burstParticles.splice(i, 1);
+        continue;
+      }
+
+      const prog = p.life / p.maxLife;
+      p.swirlPhase += 0.12 * dt;
+      p.vx = p.vx * Math.pow(p.drag, dt) + Math.cos(p.swirlPhase) * (p.swirlAmp || 0) * dt;
+      p.vy = p.vy * Math.pow(p.drag, dt) + p.gravity * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vRot * dt;
+
+      // Smooth fade-in + shimmering cubic fade-out
+      const env = prog < 0.12 ? prog / 0.12 : Math.pow(1 - (prog - 0.12) / 0.88, 1.4);
+      const shimmer = 0.72 + 0.28 * Math.sin(p.life * 0.45 + p.swirlPhase);
+      const alpha = p.alpha * env * shimmer;
+      const scale = prog < 0.15 ? 0.5 + (prog / 0.15) * 0.5 : 1 - (prog - 0.15) * 0.35;
+      const sz = p.size * scale;
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.fillStyle = p.color;
+
+      if (p.shape === 'diamond') {
+        drawCurvedStar(ctx, p.x, p.y, sz * 1.35, p.rot);
+        // Tiny white core glint
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha * 0.8));
+        drawCurvedStar(ctx, p.x, p.y, sz * 0.55, p.rot);
+      } else if (p.shape === 'glyph') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * 0.35);
+        ctx.font = `${Math.max(9, Math.round(sz * 2.35))}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.glyph, 0, 0);
+      } else {
+        // Soft glowing orb (no expensive shadowBlur needed with radial gradient!)
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, sz * 1.6);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.35, p.color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, sz * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore(); // restore normal composite mode
 
     requestAnimationFrame(tick);
   }
@@ -211,102 +660,310 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     const rect = el.getBoundingClientRect();
     return {
       x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2
+      y: rect.top + rect.height / 2,
+      w: rect.width,
+      h: rect.height
     };
   }
 
   function burstAt(x, y, colors, count, spread) {
-    const palette = Array.isArray(colors) ? colors : [colors || '#fde047'];
-    const n = count || 18;
-    const speedMax = spread || 4.2;
+    if (reducedMotion) return;
+    const palette = Array.isArray(colors) ? colors : [colors || '#f6d574'];
+    const n = Math.min(64, count || 18);
+    const speedMax = spread || 4.0;
 
     for (let i = 0; i < n; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = Math.random() * speedMax + 0.8;
-      const isGlyph = Math.random() < 0.22;
+      // Distribute angles evenly + slight organic jitter for balanced radial bloom
+      const angle = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
+      const speed = (0.32 + Math.random() * 0.78) * speedMax;
+      const roll = Math.random();
+      const shape = roll < 0.16 ? 'glyph' : (roll < 0.68 ? 'diamond' : 'orb');
       burstParticles.push({
-        x: x + (Math.random() - 0.5) * 20,
-        y: y + (Math.random() - 0.5) * 20,
+        x: x + (Math.random() - 0.5) * 16,
+        y: y + (Math.random() - 0.5) * 16,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 0.9,
-        size: Math.random() * 5 + 2.5,
-        alpha: 1,
-        decay: Math.random() * 0.018 + 0.016,
+        vy: Math.sin(angle) * speed - 0.75,
+        size: Math.random() * 4.4 + 2.4,
+        alpha: 0.95,
+        life: 0,
+        maxLife: 34 + Math.random() * 24,
         color: palette[Math.floor(Math.random() * palette.length)],
-        shape: isGlyph ? 'glyph' : (Math.random() < 0.65 ? 'star' : 'dot'),
+        shape,
         glyph: RUNE_GLYPHS[Math.floor(Math.random() * RUNE_GLYPHS.length)],
-        gravity: 0.045
+        gravity: 0.016,
+        drag: 0.955,
+        rot: Math.random() * Math.PI,
+        vRot: (Math.random() - 0.5) * 0.11,
+        swirlPhase: Math.random() * Math.PI * 2,
+        swirlAmp: 0.16
       });
     }
   }
 
   function burstAtElement(el, color, count) {
+    if (reducedMotion) return;
     const pt = getElementCenter(el);
-    burstAt(pt.x, pt.y, [color || '#fde047', '#ffffff', '#c084fc'], count || 16, 3.8);
+    const mainColor = color || '#f6d574';
+    burstAt(pt.x, pt.y, [mainColor, '#ffffff', '#fde047', '#c084fc'], count || 16, 3.6);
+    flares.push({
+      x: pt.x,
+      y: pt.y,
+      r: 8,
+      maxR: 34,
+      alpha: 0.85,
+      decay: 0.055,
+      color: mainColor,
+      rot: Math.random() * 0.5
+    });
   }
 
+  // Crisp single-card arcane resonance pulse (tap / flip / speak)
+  function runePulse(el, color) {
+    if (reducedMotion) return;
+    const pt = getElementCenter(el);
+    const c = color || '#f6d574';
+    const maxR = Math.min(92, Math.max(54, Math.max(pt.w || 70, pt.h || 70) * 0.68));
+
+    magicCircles.push({
+      x: pt.x,
+      y: pt.y,
+      startR: maxR * 0.38,
+      maxR,
+      age: 0,
+      duration: 34,
+      peakAlpha: 0.56,
+      lineWidth: 1.4,
+      rotOuter: Math.random() * Math.PI,
+      rotInner: 0,
+      rotSpeed: 0.025,
+      color: c,
+      secondaryColor: '#ffffff',
+      coreColor: 'rgba(255, 251, 235, 0.14)',
+      softColor: 'rgba(139, 92, 246, 0.06)',
+      detailed: false,
+      octagram: false
+    });
+
+    burstAt(pt.x, pt.y, [c, '#ffffff', '#fde047'], 12, 3.2);
+    flares.push({
+      x: pt.x,
+      y: pt.y,
+      r: 6,
+      maxR: 38,
+      alpha: 0.9,
+      decay: 0.052,
+      color: c,
+      rot: Math.random() * Math.PI
+    });
+  }
+
+  // Silky dual-helix Bezier energy ribbon between two elements
   function castBeam(fromEl, toEl, color, arcHeight) {
+    if (reducedMotion) return;
     const p1 = getElementCenter(fromEl);
     const p2 = getElementCenter(toEl);
+    const arc = arcHeight !== undefined ? arcHeight : 48;
+    const cx = (p1.x + p2.x) / 2;
+    const cy = Math.min(p1.y, p2.y) - arc;
+    const mainColor = color || '#f6d574';
+
     shootingBeams.push({
       x1: p1.x,
       y1: p1.y,
+      cx,
+      cy,
       x2: p2.x,
       y2: p2.y,
       t: 0,
-      speed: 0.055,
-      color: color || '#fde047',
-      arcHeight: arcHeight !== undefined ? arcHeight : 45
+      speed: 0.058,
+      color: mainColor,
+      helixColor: mainColor === '#fde047' || mainColor === '#f6d574' ? '#38bdf8' : '#fde047',
+      phase: Math.random() * Math.PI * 2,
+      trail: [],
+      impacted: false
     });
   }
 
+  // Grand multi-layered Sacred Geometry Magic Circle + Radiant Starburst
   function grandSpellExplosion(el, isRealWord) {
+    if (reducedMotion) return;
     const pt = getElementCenter(el);
     const colors = isRealWord
-      ? ['#fde047', '#fbbf24', '#ffffff', '#38bdf8', '#f472b6']
-      : ['#c084fc', '#a78bfa', '#38bdf8', '#e879f9', '#ffffff'];
+      ? ['#fef08a', '#f6d574', '#ffffff', '#38bdf8', '#f472b6']
+      : ['#d8b4fe', '#a78bfa', '#38bdf8', '#e879f9', '#ffffff'];
 
-    burstAt(pt.x, pt.y, colors, isRealWord ? 48 : 32, isRealWord ? 6.8 : 5.0);
-
-    shockwaves.push({
+    // 1. Primary Sacred Geometry Alchemy Circle
+    magicCircles.push({
       x: pt.x,
       y: pt.y,
-      r: 20,
-      maxR: isRealWord ? 210 : 155,
-      speed: isRealWord ? 4.8 : 3.6,
-      alpha: 0.88,
-      lineWidth: 2.5,
-      rotation: 0,
-      color: isRealWord ? '#fde047' : '#c084fc'
+      startR: 22,
+      maxR: isRealWord ? 185 : 138,
+      age: 0,
+      duration: isRealWord ? 78 : 58,
+      peakAlpha: isRealWord ? 0.85 : 0.68,
+      lineWidth: 2.0,
+      rotOuter: Math.random() * Math.PI,
+      rotInner: Math.random() * Math.PI,
+      rotSpeed: 0.016,
+      color: isRealWord ? '#f6d574' : '#c084fc',
+      secondaryColor: isRealWord ? '#38bdf8' : '#e879f9',
+      coreColor: isRealWord ? 'rgba(254, 240, 138, 0.24)' : 'rgba(192, 132, 252, 0.20)',
+      softColor: isRealWord ? 'rgba(139, 92, 246, 0.09)' : 'rgba(56, 189, 248, 0.07)',
+      detailed: true,
+      octagram: Boolean(isRealWord)
     });
 
+    // 2. Radiant central cross flare + ripple
+    flares.push({
+      x: pt.x,
+      y: pt.y,
+      r: 14,
+      maxR: isRealWord ? 96 : 68,
+      alpha: 1,
+      decay: 0.032,
+      color: isRealWord ? '#fde047' : '#c084fc',
+      rot: 0
+    });
+
+    ripples.push({
+      x: pt.x,
+      y: pt.y,
+      startR: 16,
+      maxR: isRealWord ? 220 : 160,
+      age: 0,
+      duration: 42,
+      alpha: 0.72,
+      lineWidth: 2.4,
+      color: isRealWord ? '#fef08a' : '#d8b4fe'
+    });
+
+    // 3. Swirling diamond stars & arcane glyphs
+    burstAt(pt.x, pt.y, colors, isRealWord ? 46 : 28, isRealWord ? 6.2 : 4.6);
+
+    // 4. Secondary delayed harmonic ring for real words
     if (isRealWord) {
       setTimeout(() => {
-        shockwaves.push({
+        if (!running) return;
+        magicCircles.push({
           x: pt.x,
           y: pt.y,
-          r: 12,
-          maxR: 165,
-          speed: 3.8,
-          alpha: 0.7,
-          lineWidth: 1.8,
-          rotation: Math.PI / 4,
-          color: '#38bdf8'
+          startR: 14,
+          maxR: 135,
+          age: 0,
+          duration: 62,
+          peakAlpha: 0.62,
+          lineWidth: 1.5,
+          rotOuter: Math.PI / 6,
+          rotInner: -Math.PI / 6,
+          rotSpeed: -0.022,
+          color: '#38bdf8',
+          secondaryColor: '#f472b6',
+          coreColor: 'rgba(56, 189, 248, 0.16)',
+          softColor: 'rgba(244, 114, 182, 0.06)',
+          detailed: true,
+          octagram: false
         });
-      }, 110);
+      }, 130);
     }
+  }
+
+  // Cascade golden rune pulses + ribbons across an array of elements (word decompose / shuffle)
+  function cascadeElements(els, color) {
+    if (reducedMotion || !els || !els.length) return;
+    const list = Array.from(els).filter(Boolean);
+    const mainColor = color || '#f6d574';
+    list.forEach((el, idx) => {
+      setTimeout(() => {
+        if (!running) return;
+        runePulse(el, idx % 2 === 0 ? mainColor : '#38bdf8');
+        if (idx > 0) {
+          castBeam(list[idx - 1], el, mainColor, 34);
+        }
+      }, idx * 75);
+    });
+  }
+
+  // Living Magic-E stream control (viewport coordinates)
+  function setMagicEArc(x1, y1, cx, cy, x2, y2) {
+    if (!magicEStream) {
+      magicEStream = { x1, y1, cx, cy, x2, y2, t: 0, moteTimer: 0 };
+    } else {
+      magicEStream.x1 = x1;
+      magicEStream.y1 = y1;
+      magicEStream.cx = cx;
+      magicEStream.cy = cy;
+      magicEStream.x2 = x2;
+      magicEStream.y2 = y2;
+    }
+  }
+
+  function clearMagicEArc() {
+    magicEStream = null;
+  }
+
+  // Subtle interactive pointer fairy-dust trail
+  function bindPointerTrail() {
+    let lastX = -999;
+    let lastY = -999;
+    let lastTs = 0;
+
+    window.addEventListener('pointermove', (e) => {
+      if (reducedMotion || !running) return;
+      if (e.pointerType === 'touch' && e.pressure === 0) return;
+      const now = performance.now();
+      if (now - lastTs < 36) return;
+      const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+      if (dist < 26) return;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastTs = now;
+
+      // Only spawn graceful faint fairy dust (capped to stay ultra-smooth)
+      if (burstParticles.length > 140) return;
+      const colors = ['#fef08a', '#d8b4fe', '#7dd3fc'];
+      burstParticles.push({
+        x: e.clientX + (Math.random() - 0.5) * 6,
+        y: e.clientY + (Math.random() - 0.5) * 6,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -0.35 - Math.random() * 0.45,
+        size: 1.9 + Math.random() * 2.1,
+        alpha: 0.62,
+        life: 0,
+        maxLife: 24 + Math.random() * 14,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        shape: Math.random() < 0.65 ? 'diamond' : 'orb',
+        gravity: -0.005,
+        drag: 0.97,
+        rot: Math.random() * Math.PI,
+        vRot: (Math.random() - 0.5) * 0.09,
+        swirlPhase: Math.random() * Math.PI * 2,
+        swirlAmp: 0.12
+      });
+    }, { passive: true });
   }
 
   function init(canvasId) {
     canvas = document.getElementById(canvasId);
     if (!canvas) return;
     ctx = canvas.getContext('2d');
+    const mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    reducedMotion = Boolean(mq && mq.matches);
+    if (mq && mq.addEventListener) {
+      mq.addEventListener('change', (ev) => {
+        reducedMotion = ev.matches;
+        seedAmbient();
+      });
+    }
+
     resize();
     seedAmbient();
+    bindPointerTrail();
+
     window.addEventListener('resize', () => {
       resize();
       seedAmbient();
     });
+
     if (!running) {
       running = true;
       requestAnimationFrame(tick);
@@ -317,7 +974,11 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     init,
     burstAt,
     burstAtElement,
+    runePulse,
     castBeam,
-    grandSpellExplosion
+    grandSpellExplosion,
+    cascadeElements,
+    setMagicEArc,
+    clearMagicEArc
   };
 })(window.ArcanePhonics);
