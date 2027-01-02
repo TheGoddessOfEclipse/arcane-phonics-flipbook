@@ -193,30 +193,41 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       if (played) return;
     }
 
+    // If teacher hasn't recorded p:<id> in IPA Studio yet, also reuse unambiguous single-letter card recordings!
+    const UNAMBIGUOUS_CARD_KEYS = {
+      p: 'g:p', b: 'g:b', t: 'g:t', d: 'g:d', k: 'g:k', f: 'g:f', v: 'g:v',
+      h: 'g:h', m: 'g:m', n: 'g:n', l: 'g:l', r: 'g:r', w: 'g:w', z: 'g:z',
+      j: 'g:j', sh: 'g:sh', ng: 'g:ng'
+    };
+    if (!skipCustom && ns.Recorder && UNAMBIGUOUS_CARD_KEYS[id] && ns.Recorder.hasVoice(UNAMBIGUOUS_CARD_KEYS[id])) {
+      const played = await ns.Recorder.playVoice(UNAMBIGUOUS_CARD_KEYS[id], { tightBlend });
+      if (played) return;
+    }
+
     const ctx = ensureAudioCtx();
 
     // Scale durations inversely with speech rate (0.9x default)
     const tempo = 0.9 / Math.max(0.6, Math.min(1.25, settings.rate));
     const waitMs = ms => new Promise(r => setTimeout(r, Math.round(ms * tempo)));
 
-    // ---- 1. UNVOICED PLOSIVES (Crisp, ZERO extra vowel! Fixes t -> "too" completely!) ----
+    // ---- 1. UNVOICED PLOSIVES (Crisp, ZERO extra vowel! Tight coarticulation in blends like chr, tr, pr, str!) ----
     if (id === 't' && ctx) {
       // Sharp alveolar click + bright high-frequency air release
-      playNoiseBurst(ctx, { duration: 0.016, freq: 5200, q: 1.5, gain: 0.42, attack: 0.002 });
-      playNoiseBurst(ctx, { delay: 0.012, duration: 0.068, freq: 4800, freqEnd: 3400, q: 1.4, gain: 0.24, attack: 0.004 });
-      return waitMs(140);
+      playNoiseBurst(ctx, { duration: 0.018, freq: 5200, q: 1.5, gain: 0.56, attack: 0.002 });
+      playNoiseBurst(ctx, { delay: 0.012, duration: 0.062, freq: 4800, freqEnd: 3400, q: 1.4, gain: 0.32, attack: 0.003 });
+      return waitMs(tightBlend ? 72 : 135);
     }
     if (id === 'p' && ctx) {
       // Soft bilabial burst (low-mid thump + light lip puff)
-      playNoiseBurst(ctx, { duration: 0.018, freq: 850, q: 1.2, gain: 0.45, attack: 0.002 });
-      playNoiseBurst(ctx, { delay: 0.012, duration: 0.058, freq: 1450, freqEnd: 900, q: 1.0, gain: 0.19, attack: 0.004 });
-      return waitMs(135);
+      playNoiseBurst(ctx, { duration: 0.020, freq: 900, q: 1.2, gain: 0.58, attack: 0.002 });
+      playNoiseBurst(ctx, { delay: 0.012, duration: 0.056, freq: 1500, freqEnd: 920, q: 1.0, gain: 0.28, attack: 0.003 });
+      return waitMs(tightBlend ? 68 : 130);
     }
     if (id === 'k' && ctx) {
-      // Crisp velar burst (mid-high resonant release)
-      playNoiseBurst(ctx, { duration: 0.020, freq: 2150, q: 2.6, gain: 0.42, attack: 0.002 });
-      playNoiseBurst(ctx, { delay: 0.015, duration: 0.068, freq: 2500, freqEnd: 1650, q: 1.6, gain: 0.22, attack: 0.004 });
-      return waitMs(145);
+      // Crisp, clearly audible velar burst (punches cleanly through phone speakers & blends tightly into /r/ /l/!)
+      playNoiseBurst(ctx, { duration: 0.022, freq: 1950, q: 2.2, gain: 0.72, attack: 0.002 });
+      playNoiseBurst(ctx, { delay: 0.014, duration: 0.062, freq: 2450, freqEnd: 1550, q: 1.5, gain: 0.40, attack: 0.003 });
+      return waitMs(tightBlend ? 74 : 138);
     }
 
     // ---- 2. UNVOICED FRICATIVES & AFFRICATE (Ultra-clean continuous air sounds!) ----
@@ -396,16 +407,17 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       return waitMs(255);
     }
     if (id === 'r' && ctx) {
-      // Classic American retroflex /r/ (distinctively low F3 ≈ 1680 Hz!)
+      // Authentic American onset retroflex /r/ (characteristic F3 glide down to ~1580 Hz, crisp & non-vowely!)
+      const rDur = tightBlend ? 0.19 : 0.23;
       playFormantSound(ctx, {
-        duration: 0.25, gain: 0.56, pitchStart: 0.98, pitchEnd: 0.90,
+        duration: rDur, gain: 0.54, pitchStart: 0.99, pitchEnd: 0.92, attack: 0.016,
         formants: [
-          { f: 420, q: 6, g: 1.0 },
-          { f: 1280, q: 6.5, g: 0.62 },
-          { f: 1680, q: 7.5, g: 0.48 }
+          { f: 340, fEnd: 410, q: 6.5, g: 1.0 },
+          { f: 1080, fEnd: 1320, q: 7.0, g: 0.62 },
+          { f: 1820, fEnd: 1560, q: 8.0, g: 0.54 }
         ]
       });
-      return waitMs(265);
+      return waitMs(tightBlend ? 200 : 245);
     }
     if (id === 'w' && ctx) {
       playFormantSound(ctx, {

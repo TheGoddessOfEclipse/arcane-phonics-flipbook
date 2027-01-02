@@ -149,6 +149,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     sister:       { syllables: [['s', 'i', 's'], ['t', 'er', '']], suffix: '' },
     chicken:      { syllables: [['ch', 'i', 'ck'], ['', 'e', 'n']], suffix: '' },
     kitchen:      { syllables: [['k', 'i', 'tch'], ['', 'e', 'n']], suffix: '' },
+    christmas:    { syllables: [['chr', 'i', 'st'], ['m', 'a', 's']], suffix: '' },
 
     // 3-syllable classics
     fantastic:    { syllables: [['f', 'a', 'n'], ['t', 'a', 's'], ['t', 'i', 'c']], suffix: '' },

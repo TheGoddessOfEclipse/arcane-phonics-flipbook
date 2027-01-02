@@ -637,6 +637,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
   const PALATAL_T_U_RE = /(actual|virtual|mutual|ritual|spiritual|habitual|natural|centur|statu|virtu|fortun|situat|punctuat|congratulat|fluctuat|perpetu|eventual|intellectu|factual|textual|conceptu|contextu)/;
   const PALATAL_S_ZH_RE = /(usual|casual|visual|measur|treasur|pleasur|leisur|closur|exposur|composur|enclosur|televis|decis|visio|divis|collis|confus|exclus|inclus|illus|occas)/;
   const PALATAL_S_SH_RE = /^(sugar|sure|ensur|insur|issu|tissu|pressur|fissur)/;
+  const SILENT_T_ST_RE = /(christmas|christen|castle|whistle|listen|fasten|wrestle|bustle|hustle|rustle|bristle|thistle|nestle|apostle|epistle|glisten|moisten|chestnut)/;
 
   function detectChPronunciation(fullWord, vowelOv, isEnding) {
     // 1. Authoritative CMUdict ARPABET consonant window (when available)
@@ -824,6 +825,15 @@ window.ArcanePhonics = window.ArcanePhonics || {};
       begVoiceFallback = 'g:sh';
       spokenSyllableHint = 'sh' + mid.text + end.text;
       ruleBadges.push('✨ 變音 (s→/ʃ/)');
+    } else if (beg.text === 'chr' || beg.text === 'chl') {
+      // Greek silent-h clusters (`chr` -> /kr/ in Christmas/chrome/chronic, `chl` -> /kl/ in chlorine)
+      const isR = beg.text === 'chr';
+      begIpa = isR ? '/kr/' : '/kl/';
+      begTts = isR ? 'kruh' : 'kluh';
+      begMorphLabel = isR ? '⚡ 無聲 h /kr/' : '⚡ 無聲 h /kl/';
+      begPhonemeOverride = isR ? ['k', 'r'] : ['k', 'l'];
+      spokenSyllableHint = (isR ? 'kr' : 'kl') + mid.text + end.text + (isMagicE ? 'e' : '');
+      ruleBadges.push(`✨ 希臘無聲 h (${beg.text}→${begIpa})`);
     } else if (beg.text === 'ch') {
       const chMode = detectChPronunciation(wordForContext, vowelOv, false);
       if (chMode === 'k') {
@@ -896,6 +906,22 @@ window.ArcanePhonics = window.ArcanePhonics || {};
         spokenSyllableHint = beg.text + mid.text + 'sh';
         ruleBadges.push('✨ 法語字源 ch→/ʃ/');
       }
+    } else if (
+      end.text === 'st' &&
+      ((vowelOv && Array.isArray(vowelOv.codaPhones))
+        ? (vowelOv.codaPhones.includes('S') && !vowelOv.codaPhones.includes('T'))
+        : SILENT_T_ST_RE.test(wordForContext))
+    ) {
+      // Silent `t` in `-st-` words (Christmas, listen, castle, whistle, fasten, chestnut) -> /s/!
+      endIpa = '/s/';
+      endTts = 'sss';
+      endMorphLabel = '⚡ 無聲 t /s/';
+      endPhonemeOverride = ['s'];
+      endVoiceFallback = 'g:s';
+      usePhonemeSyllablePlay = true;
+      const onsetHint = beg.text === 'chr' ? 'kr' : beg.text;
+      spokenSyllableHint = onsetHint + mid.text + 's';
+      ruleBadges.push('👻 無聲 t (st→/s/)');
     } else if (
       end.text === 'd' &&
       ((vowelOv && Array.isArray(vowelOv.codaPhones))
