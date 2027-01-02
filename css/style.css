@@ -53,80 +53,24 @@ html, body {
   overflow: hidden;
 }
 
-/* Full-Viewport Levitating Sorceress Queen, Crimson Rune Circle & Candlelit Altar */
+/* Full-Viewport Levitating Sorceress Queen, Crimson Rune Circle & Candlelit Altar — 100% Pure Crisp Artwork */
 .queen-sanctuary-backdrop {
   position: absolute;
-  inset: -1%;
-  background:
-    radial-gradient(ellipse at 50% 34%, rgba(18, 8, 8, 0.05) 0%, rgba(10, 6, 6, 0.36) 58%, rgba(8, 5, 5, 0.78) 100%),
-    linear-gradient(180deg, rgba(9, 6, 6, 0.44) 0%, rgba(9, 6, 6, 0.10) 26%, rgba(9, 6, 6, 0.20) 68%, rgba(9, 6, 6, 0.50) 100%),
-    url('../assets/queen-spell-bg.jpg') center 18% / cover no-repeat;
-  opacity: 0.98;
-  filter: contrast(1.04) saturate(1.06);
-  animation: queenSanctuaryBreathe 24s ease-in-out infinite alternate;
+  inset: 0;
+  background: url('../assets/queen-spell-bg.jpg?v=hd2') center 18% / cover no-repeat;
+  opacity: 1;
 }
 
 @media (orientation: portrait), (max-width: 760px) {
   .queen-sanctuary-backdrop {
-    background:
-      radial-gradient(ellipse at 50% 34%, rgba(18, 8, 8, 0.04) 0%, rgba(10, 6, 6, 0.32) 58%, rgba(8, 5, 5, 0.74) 100%),
-      linear-gradient(180deg, rgba(9, 6, 6, 0.46) 0%, rgba(9, 6, 6, 0.08) 24%, rgba(9, 6, 6, 0.22) 68%, rgba(9, 6, 6, 0.44) 100%),
-      url('../assets/queen-spell-mobile-bg.jpg') center 16% / cover no-repeat;
+    background: url('../assets/queen-spell-mobile-bg.jpg?v=hd2') center 16% / cover no-repeat;
   }
 }
 
-@keyframes queenSanctuaryBreathe {
-  0%   { transform: scale(1) translateY(0px); }
-  100% { transform: scale(1.022) translateY(-4px); }
-}
-
-/* Warm Scarlet Chaos-Magic & Candlelight Ambient Glows */
-.nebula {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(115px);
-  opacity: 0.2;
-}
-
-.nebula-1 {
-  width: 520px;
-  height: 520px;
-  top: 4%;
-  left: 50%;
-  margin-left: -260px;
-  background: radial-gradient(circle, rgba(184, 30, 30, 0.56), transparent 70%);
-  animation: nebulaDrift1 20s ease-in-out infinite alternate;
-}
-
-.nebula-2 {
-  width: 600px;
-  height: 360px;
-  bottom: -120px;
-  left: 50%;
-  margin-left: -300px;
-  background: radial-gradient(circle, rgba(224, 152, 72, 0.48), rgba(168, 28, 28, 0.28) 52%, transparent 72%);
-  animation: nebulaDrift2 16s ease-in-out infinite alternate;
-}
-
-@keyframes nebulaDrift1 {
-  0%   { transform: scale(0.95); opacity: 0.16; }
-  50%  { transform: scale(1.12); opacity: 0.28; }
-  100% { transform: scale(1.0);  opacity: 0.18; }
-}
-
-@keyframes nebulaDrift2 {
-  0%   { transform: scale(0.96); opacity: 0.18; }
-  50%  { transform: scale(1.10); opacity: 0.30; }
-  100% { transform: scale(1.0);  opacity: 0.20; }
-}
-
-/* Subtle Film Grain Texture for Print / Cinema Finish */
+/* Fog & grain overlays removed for 100% sharp, unobstructed artwork */
+.nebula,
 .film-grain {
-  position: absolute;
-  inset: 0;
-  opacity: 0.035;
-  background-image: radial-gradient(rgba(241, 236, 226, 0.9) 0.5px, transparent 0.5px);
-  background-size: 4px 4px;
+  display: none;
 }
 
 #vfx-canvas {
@@ -594,20 +538,17 @@ html, body {
   color: var(--gold-warm);
 }
 
-/* ==================== Translucent Obsidian Ritual Altar Frame ==================== */
-/* Semi-translucent so the Levitating Sorceress Queen, scarlet rune sigil & candles shine behind the floating cards! */
+/* ==================== Crystal-Clear Ritual Altar Frame ==================== */
+/* Zero backdrop-filter blur and ultra-light clear glass so the Queen artwork remains 100% sharp */
 .flipbook-frame {
   position: relative;
   padding: 18px 24px 24px;
   border-radius: 4px;
-  background:
-    linear-gradient(180deg, rgba(14, 9, 9, 0.48) 0%, rgba(10, 7, 7, 0.68) 100%);
+  background: rgba(8, 5, 5, 0.12);
   border: 1px solid rgba(196, 62, 62, 0.34);
   box-shadow:
-    0 28px 72px rgba(0, 0, 0, 0.72),
-    0 0 42px rgba(143, 22, 22, 0.22),
-    inset 0 1px 0 rgba(224, 195, 137, 0.2);
-  backdrop-filter: blur(2px);
+    0 24px 64px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(224, 195, 137, 0.18);
   touch-action: manipulation;
 }
 
@@ -843,8 +784,8 @@ html, body {
 .syllables-stage:not([data-syllables="1"]) .syllable-tray {
   padding: 10px 12px 12px;
   border-radius: 3px;
-  background: rgba(10, 9, 8, 0.72);
-  border: 1px solid rgba(201, 180, 137, 0.16);
+  background: rgba(10, 8, 8, 0.34);
+  border: 1px solid rgba(201, 180, 137, 0.18);
 }
 
 .syllable-tray-header {
@@ -940,7 +881,8 @@ html, body {
   padding: 0 2px;
   font-size: 0.7rem;
   letter-spacing: 0.1em;
-  color: var(--text-muted);
+  color: #d6cec0;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
 }
 
 .col-label {
