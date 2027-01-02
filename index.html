@@ -45,28 +45,16 @@
       </form>
 
       <div class="header-actions">
-        <!-- Compact Deck Selector Dropdown (replaces 7 noisy pills!) -->
-        <select id="deck-select" class="deck-select" aria-label="選擇教學牌組" title="切換分級牌組或完整大魔典"></select>
-
-        <button id="btn-ipa-studio" class="ipa-studio-btn" title="錄製全套 48 個英文 IPA 音標，自動套用至所有字卡、字群與變音規則">
-          <span>🎙️ IPA 音標</span>
-          <span class="ipa-btn-count" id="ipa-btn-count">0/48</span>
-        </button>
-
-        <span id="cloud-sync-pill" class="cloud-pill connecting" title="Firebase 雲端跨裝置同步狀態">
-          <span class="dot"></span>
-          <span id="cloud-sync-text">同步中</span>
-        </span>
-
-        <button id="btn-settings" class="icon-btn" title="語音、音效與設定" aria-label="設定">⚙️</button>
+        <button id="btn-ipa-studio" class="icon-btn icon-btn-accent" title="IPA 全音標錄音盤 (48 音素)" aria-label="IPA 全音標錄音盤">🎙️</button>
+        <button id="btn-help" class="icon-btn" title="網站使用說明" aria-label="網站使用說明">?</button>
+        <button id="btn-settings" class="icon-btn" title="魔典與語音設定" aria-label="設定">⚙️</button>
       </div>
     </header>
 
     <!-- Main Spellbook Stage -->
     <main class="grimoire-stage">
-      <!-- Editorial Cinema Word Result Showcase -->
+      <!-- Pure Editorial Word Result Showcase -->
       <section class="spell-result-panel" id="spell-result-panel">
-        <p class="spell-eyebrow">PHONICS GRIMOIRE · 音節魔典</p>
         <div class="spell-word-main">
           <span class="spell-emoji" id="result-emoji">🛡️</span>
           <button type="button" class="spell-word-display" id="result-word" title="點擊朗讀完整單字">knight</button>
@@ -76,26 +64,17 @@
           <span class="spell-meaning" id="result-meaning">聖騎士</span>
           <span class="meta-sep" aria-hidden="true">·</span>
           <span class="spell-ipa" id="result-ipa">/n/ · /aɪ/ · /t/</span>
-          <span class="spell-status-badge real" id="result-badge">真字</span>
+          <button type="button" class="spell-status-badge real" id="result-badge" title="點擊檢視／隱藏此字的發音規則說明">真字</button>
         </div>
-        <div class="rule-badges" id="rule-badges"></div>
+        <div class="rule-badges" id="rule-badges" hidden></div>
       </section>
 
       <!-- The Refined Arcane Flip Book Frame -->
       <section class="flipbook-frame" id="flipbook-frame" data-syllables="1">
-        <!-- Whisper-Clean Stage Sub-Toolbar -->
+        <!-- Ultra-Clean Syllable Zoom Strip -->
         <div class="stage-toolbar">
-          <div class="stage-toggles">
-            <button id="btn-toggle-slot4" class="ghost-pill" title="顯示或隱藏最末音節的第 4 欄（Magic E 與字尾）">
-              🪄 第 4 欄
-            </button>
-            <button id="btn-smart-filter" class="ghost-pill" title="開啟後，上下翻頁會優先跳到可拼出真實單字的字卡">
-              <span class="dot"></span>只翻真字
-            </button>
-          </div>
-
           <div class="zoom-controls" title="觸控兩指縮小 / 放大，或點按鈕切換 1～5 音節">
-            <button id="btn-zoom-in" class="zoom-mini-btn" aria-label="放大並減少音節" title="放大卡片（減少音節）">＋</button>
+            <button id="btn-zoom-in" class="zoom-mini-btn" aria-label="放大並減少音節" title="減少音節">＋</button>
             <div class="syllable-pips" id="syllable-pips" role="group" aria-label="選擇音節數">
               <button class="syl-pip active" data-syl="1">1</button>
               <button class="syl-pip" data-syl="2">2</button>
@@ -103,7 +82,7 @@
               <button class="syl-pip" data-syl="4">4</button>
               <button class="syl-pip" data-syl="5">5</button>
             </div>
-            <button id="btn-zoom-out" class="zoom-mini-btn" aria-label="縮小並增加音節" title="縮小卡片（增加音節）">－</button>
+            <button id="btn-zoom-out" class="zoom-mini-btn" aria-label="縮小並增加音節" title="增加音節">－</button>
             <span class="zoom-unit">音節</span>
           </div>
         </div>
@@ -138,7 +117,7 @@
 
         <!-- Editorial Primary Action Dock -->
         <div class="wand-controls">
-          <button id="btn-shuffle-real" class="secondary-wand-btn" title="隨機真字 (R)">隨機真字 →</button>
+          <button id="btn-shuffle-real" class="secondary-wand-btn" title="隨機真字 (R)">隨機真字</button>
 
           <button id="btn-cast-spell" class="cast-spell-btn" title="逐音拼讀並施放魔法 (Space)">
             <span class="cast-text">施法拼讀</span>
@@ -146,10 +125,8 @@
             <span class="cast-shimmer" aria-hidden="true"></span>
           </button>
 
-          <button id="btn-shuffle-any" class="secondary-wand-btn" title="隨機混搭（含假字）">隨機混搭 →</button>
+          <button id="btn-shuffle-any" class="secondary-wand-btn" title="隨機混搭（含假字）">隨機混搭</button>
         </div>
-
-        <p class="hint-line">點擊發音 · 長按錄音 · 滾輪翻頁 · 兩指縮放切換 1～5 音節</p>
       </section>
 
       <!-- Auto-Hidden Collected Spells Bar (only appears after collecting real words!) -->
@@ -179,6 +156,10 @@
 
       <div class="picker-toolbar">
         <input type="text" id="picker-search" class="picker-search" placeholder="搜尋字素或例字（sh, ough, dge）..." autocomplete="off" />
+        <label class="picker-filter-wrap" title="限定此疊上下翻頁時只顯示特定分類（選「無」可暫時停用此疊）">
+          <span>翻頁分類</span>
+          <select id="picker-stack-filter" class="arcane-select picker-filter-select"></select>
+        </label>
         <label class="picker-all-toggle">
           <input type="checkbox" id="picker-show-all" />
           <span>全魔典</span>
@@ -240,6 +221,23 @@
       </div>
 
       <div class="settings-body">
+        <!-- Deck & Stage Display Controls (all neatly consolidated in Settings!) -->
+        <div class="setting-row">
+          <label for="deck-select">教學牌組</label>
+          <select id="deck-select" class="arcane-select" aria-label="選擇教學牌組"></select>
+        </div>
+
+        <div class="setting-inline-actions">
+          <button type="button" id="btn-toggle-slot4" class="ghost-pill" title="顯示或隱藏最末音節的第 4 欄（Magic E 與字尾）">
+            🪄 顯示第 4 欄
+          </button>
+          <button type="button" id="btn-smart-filter" class="ghost-pill" title="開啟後，上下翻頁會優先跳到可拼出真實單字的字卡">
+            <span class="dot"></span>只翻真字
+          </button>
+        </div>
+
+        <div class="setting-divider"></div>
+
         <div class="setting-row">
           <label for="voice-select">英文發音聲線</label>
           <select id="voice-select" class="arcane-select"></select>
@@ -278,14 +276,69 @@
 
         <div class="setting-row voice-pack-box">
           <div class="voice-pack-head">
-            <label>🎙️ 老師自訂語音包</label>
-            <span class="voice-pack-count" id="voice-pack-count">已錄製 0 個字卡</span>
+            <label>🎙️ 老師語音與雲端同步</label>
+            <span id="cloud-sync-pill" class="cloud-pill connecting" title="Firebase 雲端跨裝置同步狀態">
+              <span class="dot"></span>
+              <span id="cloud-sync-text">同步中</span>
+            </span>
           </div>
+          <span class="voice-pack-count" id="voice-pack-count">已錄製 0 個語音</span>
           <div class="voice-pack-actions">
-            <button type="button" id="btn-export-voices" class="pack-btn">💾 匯出 (.json)</button>
+            <button type="button" id="btn-settings-open-ipa" class="pack-btn pack-btn-accent">🎙️ IPA 錄音盤 (<span id="ipa-btn-count">0/48</span>)</button>
+            <button type="button" id="btn-export-voices" class="pack-btn">💾 匯出</button>
             <button type="button" id="btn-import-voices" class="pack-btn">📂 匯入</button>
             <input type="file" id="input-import-voices" accept=".json,application/json" hidden />
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Site Usage Guide Modal (All instructions consolidated here!) -->
+  <div class="modal-backdrop" id="help-modal" aria-hidden="true">
+    <div class="modal-sheet help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="help-title">📖 網站使用說明</h2>
+          <p class="modal-sub">操作手勢、字卡變音圖例與老師錄音指南</p>
+        </div>
+        <button class="modal-close" id="help-close" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="help-body">
+        <div class="help-section">
+          <h3>✦ 翻頁與發音手勢</h3>
+          <ul class="help-list">
+            <li><strong>點擊字卡</strong>：發出該字卡的自然發音音素；點擊上方單字可朗讀整字。</li>
+            <li><strong>翻頁操作</strong>：點上下箭頭、滑鼠滾輪（移至卡片上滾動）、或手機上下滑動字卡。</li>
+            <li><strong>單字自動拆解</strong>：在頂部輸入任意英文單字（如 <code>dictionary</code>、<code>matriarchal</code>），系統會自動拆分 1～5 音節並對齊發音規則。</li>
+            <li><strong>切換 1～5 音節</strong>：點擊舞台上方數字按鈕，或於觸控螢幕雙指縮放。</li>
+            <li><strong>檢視規則標籤</strong>：點擊單字下方的「真字／練習字」徽章，即可展開或收合詳細發音規則。</li>
+          </ul>
+        </div>
+
+        <div class="help-section">
+          <h3>🎙️ 老師專屬錄音（跨裝置 Firebase 同步）</h3>
+          <ul class="help-list">
+            <li><strong>全包錄音（推薦）</strong>：點右上角 <strong>🎙️</strong> 開啟「IPA 48 音標錄音盤」，錄完 48 個音標並自動翻下一張，系統會自動套用至全站 318 張字卡、字群與所有變音規則。</li>
+            <li><strong>單張微調</strong>：<strong>長按</strong>任一張字卡約 0.5 秒，可針對該特定字卡單獨錄製覆蓋發音。</li>
+            <li><strong>編輯字卡庫</strong>：點卡片下方的「選字」開啟字素盤，可限定該疊翻頁分類（含「無」停用）或新增／編輯／刪除自訂字卡。</li>
+          </ul>
+        </div>
+
+        <div class="help-section">
+          <h3>🔮 字卡顏色圖例</h3>
+          <div class="help-legend">
+            <div class="legend-item"><span class="legend-swatch swatch-normal"></span><span><strong>羊皮紙卡</strong>：一般標準自然發音</span></div>
+            <div class="legend-item"><span class="legend-swatch swatch-morph"></span><span><strong>黑底燙金卡</strong>：特殊變音（如 <code>ch→/k/</code>、<code>d→/dʒ/</code>、無聲 <code>t</code>）</span></div>
+            <div class="legend-item"><span class="legend-swatch swatch-gold"></span><span><strong>暖金卡</strong>：Magic E 或開音節長母音</span></div>
+            <div class="legend-item"><span class="legend-swatch swatch-schwa"></span><span><strong>霧灰卡</strong>：多音節弱化母音 Schwa <code>/ə/</code></span></div>
+          </div>
+        </div>
+
+        <div class="help-section">
+          <h3>⌨️ 鍵盤快捷鍵</h3>
+          <p class="help-keys"><kbd>Space</kbd> 施法拼讀 · <kbd>R</kbd> 隨機真字 · <kbd>+</kbd> / <kbd>-</kbd> 增減音節 · <kbd>↑</kbd> <kbd>↓</kbd> 翻頁 · <kbd>Esc</kbd> 關閉視窗</p>
         </div>
       </div>
     </div>

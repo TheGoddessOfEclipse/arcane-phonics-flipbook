@@ -154,6 +154,7 @@
     pickerClose: document.getElementById('picker-close'),
     pickerSearch: document.getElementById('picker-search'),
     pickerShowAll: document.getElementById('picker-show-all'),
+    pickerStackFilter: document.getElementById('picker-stack-filter'),
     pickerCatTabs: document.getElementById('picker-cat-tabs'),
     pickerGridWrap: document.getElementById('picker-grid-wrap'),
     btnOpenAddCard: document.getElementById('btn-open-add-card'),
@@ -171,6 +172,10 @@
 
     settingsModal: document.getElementById('settings-modal'),
     settingsClose: document.getElementById('settings-close'),
+    btnSettingsOpenIpa: document.getElementById('btn-settings-open-ipa'),
+    btnHelp: document.getElementById('btn-help'),
+    helpModal: document.getElementById('help-modal'),
+    helpClose: document.getElementById('help-close'),
     voiceSelect: document.getElementById('voice-select'),
     phonemeModeSelect: document.getElementById('phoneme-mode-select'),
     rateSlider: document.getElementById('rate-slider'),
@@ -594,31 +599,19 @@
       <button class="flip-arrow flip-next" aria-label="下一張">▼</button>
     `;
 
-    // Clean unified single-row bottom control: [Category Select] + [✦ Picker/CRUD]
-    const cats = getAvailableCatsForSlot(slot);
+    // Minimal single ghost button below each card (opens Rune Picker + per-stack category filter!)
     const stack = getStack(sylIdx, slot);
     const footBar = document.createElement('div');
     footBar.className = 'stack-foot-bar';
 
-    const sel = document.createElement('select');
-    sel.className = 'stack-cat-select';
-    sel.setAttribute('aria-label', `${labelText}分類`);
-    cats.forEach(catKey => {
-      const info = STACK_CAT_SHORT[catKey] || { label: catKey };
-      const opt = document.createElement('option');
-      opt.value = catKey;
-      opt.textContent = info.label;
-      if (stack.catFilter === catKey) opt.selected = true;
-      sel.appendChild(opt);
-    });
-    sel.addEventListener('change', () => setStackCategory(sylIdx, slot, sel.value));
-    footBar.appendChild(sel);
-
     const pickerBtn = document.createElement('button');
     pickerBtn.type = 'button';
     pickerBtn.className = 'picker-trigger';
-    pickerBtn.textContent = state.syllableCount === 1 ? '✦ 選字' : '✦';
-    pickerBtn.title = '開啟字素盤（可快速選字與新增／編輯／刪除）';
+    const filterInfo = stack.catFilter !== 'all' ? (STACK_CAT_SHORT[stack.catFilter] || null) : null;
+    pickerBtn.textContent = filterInfo
+      ? `${filterInfo.label} ▾`
+      : (state.syllableCount === 1 ? '選字' : '✦');
+    pickerBtn.title = '開啟字素盤（選字、設定此疊分類篩選或新增／編輯／刪除）';
     pickerBtn.addEventListener('click', () => openPicker(sylIdx, slot));
     footBar.appendChild(pickerBtn);
 
@@ -789,7 +782,7 @@
     stack.catFilter = catKey;
     rebuildStackDeck(sylIdx, slot, catKey === 'all' ? prevText : undefined);
 
-    // Update active state on chips or select for this column
+    // Update active state on chips/select/picker button for this column
     const col = el.syllablesStage.querySelector(`.flip-column[data-syl-idx="${sylIdx}"][data-slot="${slot}"]`);
     if (col) {
       col.querySelectorAll('.stack-cat-chip').forEach(chip => {
@@ -797,6 +790,11 @@
       });
       const sel = col.querySelector('.stack-cat-select');
       if (sel) sel.value = catKey;
+      const trigger = col.querySelector('.picker-trigger');
+      if (trigger) {
+        const info = catKey !== 'all' ? (STACK_CAT_SHORT[catKey] || null) : null;
+        trigger.textContent = info ? `${info.label} ▾` : (state.syllableCount === 1 ? '選字' : '✦');
+      }
     }
 
     const card = getCardEl(sylIdx, slot);
@@ -1109,6 +1107,8 @@
         col.querySelectorAll('.stack-cat-chip').forEach(c => c.classList.toggle('active', c.dataset.catKey === 'all'));
         const sel = col.querySelector('.stack-cat-select');
         if (sel) sel.value = 'all';
+        const trigger = col.querySelector('.picker-trigger');
+        if (trigger) trigger.textContent = state.syllableCount === 1 ? '選字' : '✦';
       }
     }
 
@@ -1702,6 +1702,20 @@
     const delCount = ns.CardManager ? ns.CardManager.getDeletedCount(slot) : 0;
     el.btnRestoreDeleted.hidden = delCount === 0;
     el.btnRestoreDeleted.textContent = `♻️ 還原已刪 (${delCount})`;
+
+    if (el.pickerStackFilter) {
+      const stack = getStack(sylIdx, slot);
+      const cats = getAvailableCatsForSlot(slot);
+      el.pickerStackFilter.innerHTML = '';
+      cats.forEach(catKey => {
+        const info = STACK_CAT_SHORT[catKey] || { label: catKey };
+        const opt = document.createElement('option');
+        opt.value = catKey;
+        opt.textContent = info.label;
+        if (stack.catFilter === catKey) opt.selected = true;
+        el.pickerStackFilter.appendChild(opt);
+      });
+    }
   }
 
   function openPicker(sylIdx, slot) {
@@ -2539,6 +2553,19 @@
     el.settingsModal.setAttribute('aria-hidden', 'true');
   }
 
+  function openHelp() {
+    if (!el.helpModal) return;
+    el.helpModal.classList.add('open');
+    el.helpModal.setAttribute('aria-hidden', 'false');
+    ns.Audio.playDrawerOpen();
+  }
+
+  function closeHelp() {
+    if (!el.helpModal) return;
+    el.helpModal.classList.remove('open');
+    el.helpModal.setAttribute('aria-hidden', 'true');
+  }
+
   function bindGlobalEvents() {
     // Primary action buttons
     el.btnCastSpell.addEventListener('click', castSpellSequence);
@@ -2608,6 +2635,18 @@
       state.pickerCat = 'all';
       renderPickerContents();
     });
+    if (el.pickerStackFilter) {
+      el.pickerStackFilter.addEventListener('change', () => {
+        if (!state.pickerTarget) return;
+        const { sylIdx, slot } = state.pickerTarget;
+        setStackCategory(sylIdx, slot, el.pickerStackFilter.value);
+      });
+    }
+    if (el.resultBadge && el.ruleBadges) {
+      el.resultBadge.addEventListener('click', () => {
+        el.ruleBadges.hidden = !el.ruleBadges.hidden;
+      });
+    }
 
     // Card CRUD controls inside Rune Picker
     el.btnOpenAddCard.addEventListener('click', () => openCardEditor('add'));
@@ -2671,6 +2710,17 @@
     el.btnSettings.addEventListener('click', openSettings);
     el.settingsClose.addEventListener('click', closeSettings);
     el.settingsModal.addEventListener('click', e => { if (e.target === el.settingsModal) closeSettings(); });
+    if (el.btnSettingsOpenIpa) {
+      el.btnSettingsOpenIpa.addEventListener('click', () => {
+        closeSettings();
+        openIpaStudio();
+      });
+    }
+
+    // Usage Guide modal bindings
+    if (el.btnHelp) el.btnHelp.addEventListener('click', openHelp);
+    if (el.helpClose) el.helpClose.addEventListener('click', closeHelp);
+    if (el.helpModal) el.helpModal.addEventListener('click', e => { if (e.target === el.helpModal) closeHelp(); });
 
     // Complete 48-IPA Flip-Card Studio bindings
     if (el.btnIpaStudio) el.btnIpaStudio.addEventListener('click', openIpaStudio);
@@ -2828,6 +2878,7 @@
       if (e.key === 'Escape') {
         closePicker();
         closeSettings();
+        closeHelp();
         closeRecorder();
         closeIpaStudio();
         return;
@@ -2840,6 +2891,7 @@
       if (
         el.pickerModal.classList.contains('open') ||
         el.settingsModal.classList.contains('open') ||
+        (el.helpModal && el.helpModal.classList.contains('open')) ||
         el.recorderModal.classList.contains('open')
       ) return;
       if (e.code === 'Space') {

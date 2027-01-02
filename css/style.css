@@ -379,6 +379,16 @@ html, body {
   background: rgba(34, 30, 26, 0.9);
 }
 
+.icon-btn-accent {
+  border-color: rgba(179, 38, 38, 0.65);
+  background: rgba(143, 29, 29, 0.28);
+}
+
+.icon-btn-accent:hover {
+  background: var(--crimson);
+  border-color: var(--gold-bright);
+}
+
 /* ==================== Cinematic Hero Word Showcase ==================== */
 .grimoire-stage {
   display: flex;
@@ -530,6 +540,16 @@ html, body {
   padding: 2px 8px;
   border-radius: 2px;
   text-transform: uppercase;
+  cursor: pointer;
+  transition: filter 0.16s ease, border-color 0.16s ease;
+}
+
+.spell-status-badge:hover {
+  filter: brightness(1.18);
+}
+
+.rule-badges[hidden] {
+  display: none;
 }
 
 .spell-status-badge.real {
@@ -598,16 +618,16 @@ html, body {
   border-radius: 2px;
 }
 
-/* Sub-Toolbar inside Frame */
+/* Ultra-Clean Centered Stage Toolbar (Only Syllable Switcher!) */
 .stage-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(201, 180, 137, 0.14);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(201, 180, 137, 0.1);
 }
 
 .stage-toggles {
@@ -911,40 +931,43 @@ html, body {
 .col-header {
   width: 100%;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
+  gap: 6px;
   padding: 0 2px;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
   color: var(--text-muted);
 }
 
 .col-label {
   font-weight: 500;
-  color: #c8c1b6;
+  color: rgba(200, 193, 182, 0.78);
 }
 
 .col-label-en {
-  font-family: var(--font-editorial);
-  font-style: italic;
-  font-size: 0.82rem;
-  color: var(--text-muted);
+  display: none;
 }
 
 .col-count {
+  display: none;
   font-variant-numeric: tabular-nums;
-  opacity: 0.65;
+  opacity: 0.55;
 }
 
-/* Minimal Editorial Flip Arrows */
+.flip-column:hover .col-count {
+  display: inline;
+}
+
+/* Minimal Editorial Flip Arrows (Whisper-clean until hover!) */
 .flip-arrow {
   width: 100%;
-  height: 24px;
+  height: 22px;
   border-radius: 2px;
   border: none;
   background: transparent;
-  color: rgba(201, 180, 137, 0.45);
-  font-size: 0.72rem;
+  color: rgba(201, 180, 137, 0.34);
+  font-size: 0.68rem;
   cursor: pointer;
   transition: all 0.16s ease;
 }
@@ -1499,6 +1522,7 @@ html, body {
   opacity: 0.65;
 }
 
+/* Keep normal cards pure! Show tag softly on hover, and ALWAYS show on morphed/boosted/muted cards! */
 .card-cat-tag {
   position: absolute;
   top: 10px;
@@ -1508,12 +1532,20 @@ html, body {
   font-size: 0.64rem;
   font-weight: 700;
   color: var(--card-accent, #5c5347);
-  opacity: 0.88;
+  opacity: 0;
   letter-spacing: 0.06em;
   max-width: 86%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: opacity 0.2s ease;
+}
+
+.flip-card:hover .card-cat-tag,
+.flip-card.is-magic-boosted .card-cat-tag,
+.flip-card.is-context-morphed .card-cat-tag,
+.flip-column.is-muted-stack .card-cat-tag {
+  opacity: 0.92;
 }
 
 .syllables-stage:not([data-syllables="1"]) .card-cat-tag {
@@ -1558,63 +1590,38 @@ html, body {
 .syllables-stage[data-syllables="4"] .card-letter.len-4,
 .syllables-stage[data-syllables="5"] .card-letter.len-4 { font-size: clamp(1.1rem, 1.7vw, 1.45rem); }
 
-/* ==================== Stack Bottom Controls ==================== */
+/* ==================== Minimal Single Ghost Trigger Below Each Stack ==================== */
 .stack-foot-bar {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 5px;
-}
-
-.stack-cat-select {
-  flex: 1;
-  min-width: 0;
-  padding: 5px 7px;
-  border-radius: 2px;
-  border: 1px solid rgba(201, 180, 137, 0.2);
-  background: rgba(12, 11, 10, 0.82);
-  color: #d6d0c4;
-  font-family: var(--font-ui);
-  font-size: 0.72rem;
-  cursor: pointer;
-  transition: border-color 0.16s ease;
-}
-
-.stack-cat-select:hover,
-.stack-cat-select:focus {
-  outline: none;
-  border-color: var(--gold-bright);
+  justify-content: center;
 }
 
 .picker-trigger {
-  flex-shrink: 0;
-  padding: 5px 9px;
+  width: 100%;
+  padding: 5px 8px;
   border-radius: 2px;
-  border: 1px solid rgba(201, 180, 137, 0.3);
-  background: rgba(20, 18, 16, 0.85);
-  color: var(--gold-bright);
+  border: 1px solid rgba(201, 180, 137, 0.14);
+  background: transparent;
+  color: rgba(189, 164, 116, 0.68);
   font-family: var(--font-ui);
   font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   cursor: pointer;
   transition: all 0.16s ease;
 }
 
 .picker-trigger:hover {
-  border-color: var(--crimson-bright);
-  background: var(--crimson);
-  color: #f6efe4;
-}
-
-.syllables-stage:not([data-syllables="1"]) .stack-cat-select {
-  padding: 4px 4px;
-  font-size: 0.66rem;
+  border-color: rgba(201, 180, 137, 0.48);
+  background: rgba(201, 180, 137, 0.08);
+  color: var(--gold-bright);
 }
 
 .syllables-stage:not([data-syllables="1"]) .picker-trigger {
-  padding: 4px 6px;
-  font-size: 0.68rem;
+  padding: 3px 6px;
+  font-size: 0.66rem;
 }
 
 /* ==================== Iconic Six-of-Crows Crimson Primary Action Dock ==================== */
@@ -1690,13 +1697,13 @@ html, body {
 }
 
 .secondary-wand-btn {
-  padding: 11px 18px;
+  padding: 10px 16px;
   border-radius: 2px;
-  border: 1px solid rgba(201, 180, 137, 0.28);
-  background: rgba(14, 13, 12, 0.72);
-  color: #ddd6ca;
+  border: 1px solid rgba(201, 180, 137, 0.16);
+  background: transparent;
+  color: rgba(214, 208, 196, 0.76);
   font-family: var(--font-ui);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 500;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -1704,8 +1711,8 @@ html, body {
 }
 
 .secondary-wand-btn:hover {
-  border-color: var(--gold-bright);
-  background: rgba(201, 180, 137, 0.12);
+  border-color: rgba(201, 180, 137, 0.45);
+  background: rgba(201, 180, 137, 0.08);
   color: #f6efe4;
 }
 
@@ -2112,6 +2119,137 @@ html, body {
 .tile-act-btn.act-del:hover { border-color: var(--crimson-bright); background: var(--crimson); }
 
 /* Settings & Recorder Bodies */
+.picker-filter-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--gold-warm);
+}
+
+.picker-filter-select {
+  padding: 6px 8px;
+  font-size: 0.78rem;
+}
+
+.setting-inline-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.setting-inline-actions .ghost-pill {
+  flex: 1;
+  justify-content: center;
+  padding: 7px 10px;
+}
+
+.setting-divider {
+  height: 1px;
+  background: rgba(201, 180, 137, 0.14);
+  margin: 2px 0;
+}
+
+.pack-btn-accent {
+  border-color: rgba(179, 38, 38, 0.75);
+  background: rgba(143, 29, 29, 0.35);
+  color: #f6efe4;
+  font-weight: 600;
+}
+
+.pack-btn-accent:hover {
+  background: var(--crimson);
+}
+
+/* ==================== Usage Guide Modal ==================== */
+.help-sheet {
+  max-width: 560px;
+}
+
+.help-body {
+  padding: 16px 22px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.help-section h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+}
+
+.help-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #d6d0c4;
+}
+
+.help-list strong {
+  color: #f4efe6;
+}
+
+.help-list code {
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgba(201, 180, 137, 0.14);
+  color: var(--gold-bright);
+  font-family: var(--font-phonics);
+  font-size: 0.84em;
+}
+
+.help-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.78rem;
+  color: #d6d0c4;
+}
+
+.legend-swatch {
+  width: 18px;
+  height: 22px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.swatch-normal { background: #eae4d9; border: 1px solid #bda474; }
+.swatch-morph  { background: #141210; border: 1.5px solid #d8b979; box-shadow: inset 0 0 6px rgba(143, 29, 29, 0.6); }
+.swatch-gold   { background: #ede0be; border: 1.5px solid #c89b44; }
+.swatch-schwa  { background: #c8c2b7; border: 1px dashed #6b655d; }
+
+.help-keys {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #cfc8bc;
+  line-height: 1.8;
+}
+
+.help-keys kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1px solid rgba(201, 180, 137, 0.32);
+  background: #141311;
+  color: var(--gold-bright);
+  font-family: monospace;
+  font-size: 0.78rem;
+}
+
 .settings-body,
 .recorder-body {
   padding: 16px 20px 20px;
@@ -2788,9 +2926,7 @@ html, body {
   }
 
   .grimoire-footer {
-    justify-content: center;
-    text-align: center;
-    gap: 4px;
+    display: none;
   }
 }
 
