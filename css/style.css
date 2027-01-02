@@ -42,81 +42,72 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ==================== Atmospheric Gothic Cinema Backdrop ==================== */
+/* ==================== Scarlet Sorceress Queen Sanctuary Backdrop ==================== */
 .arcane-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-color: #0c0b0a;
+  background-color: #090606;
   overflow: hidden;
 }
 
-/* Top Hero: Misty Victorian Gothic Skyline & Perched Raven */
-.gothic-hero-backdrop {
+/* Full-Viewport Levitating Sorceress Queen, Crimson Rune Circle & Candlelit Altar */
+.queen-sanctuary-backdrop {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: min(62vh, 520px);
+  inset: -2%;
   background:
-    linear-gradient(180deg, rgba(12, 11, 10, 0.48) 0%, rgba(12, 11, 10, 0.38) 38%, rgba(12, 11, 10, 0.88) 82%, #0c0b0a 100%),
-    linear-gradient(90deg, rgba(12, 11, 10, 0.78) 0%, rgba(12, 11, 10, 0.28) 48%, rgba(12, 11, 10, 0.18) 78%, rgba(12, 11, 10, 0.56) 100%),
-    url('../assets/gothic-hero-bg.jpg') center 22% / cover no-repeat;
-  opacity: 0.92;
-  filter: contrast(1.06) saturate(0.84);
+    radial-gradient(ellipse at 50% 34%, rgba(18, 8, 8, 0.08) 0%, rgba(10, 6, 6, 0.42) 56%, rgba(8, 5, 5, 0.84) 100%),
+    linear-gradient(180deg, rgba(9, 6, 6, 0.52) 0%, rgba(9, 6, 6, 0.14) 26%, rgba(9, 6, 6, 0.24) 68%, rgba(9, 6, 6, 0.58) 100%),
+    url('../assets/queen-spell-bg.jpg') center 18% / cover no-repeat;
+  opacity: 0.96;
+  filter: contrast(1.06) saturate(1.08);
+  animation: queenSanctuaryBreathe 24s ease-in-out infinite alternate;
 }
 
-/* Lower Subtle Mist Lantern Alley Backdrop */
-.gothic-alley-backdrop {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 46vh;
-  background:
-    linear-gradient(180deg, #0c0b0a 0%, rgba(12, 11, 10, 0.72) 45%, rgba(12, 11, 10, 0.82) 100%),
-    url('../assets/gothic-alley-bg.jpg') center 60% / cover no-repeat;
-  opacity: 0.34;
-  filter: saturate(0.75);
+@keyframes queenSanctuaryBreathe {
+  0%   { transform: scale(1) translateY(0px); }
+  100% { transform: scale(1.038) translateY(-6px); }
 }
 
-/* Faint Warm Candlelight & Mist Depth Glows */
+/* Warm Scarlet Chaos-Magic & Candlelight Ambient Glows */
 .nebula {
   position: absolute;
   border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.14;
+  filter: blur(115px);
+  opacity: 0.2;
 }
 
 .nebula-1 {
   width: 520px;
   height: 520px;
-  top: -160px;
-  left: -80px;
-  background: radial-gradient(circle, rgba(201, 169, 110, 0.48), transparent 70%);
-  animation: nebulaDrift1 26s ease-in-out infinite alternate;
+  top: 4%;
+  left: 50%;
+  margin-left: -260px;
+  background: radial-gradient(circle, rgba(184, 30, 30, 0.56), transparent 70%);
+  animation: nebulaDrift1 20s ease-in-out infinite alternate;
 }
 
 .nebula-2 {
-  width: 480px;
-  height: 480px;
-  bottom: -160px;
-  right: -80px;
-  background: radial-gradient(circle, rgba(143, 29, 29, 0.42), transparent 70%);
-  animation: nebulaDrift2 30s ease-in-out infinite alternate;
+  width: 600px;
+  height: 360px;
+  bottom: -120px;
+  left: 50%;
+  margin-left: -300px;
+  background: radial-gradient(circle, rgba(224, 152, 72, 0.48), rgba(168, 28, 28, 0.28) 52%, transparent 72%);
+  animation: nebulaDrift2 16s ease-in-out infinite alternate;
 }
 
 @keyframes nebulaDrift1 {
-  0% { transform: translate(0, 0) scale(1); opacity: 0.11; }
-  50% { transform: translate(36px, 24px) scale(1.1); opacity: 0.18; }
-  100% { transform: translate(-16px, 38px) scale(0.98); opacity: 0.13; }
+  0%   { transform: scale(0.95); opacity: 0.16; }
+  50%  { transform: scale(1.12); opacity: 0.28; }
+  100% { transform: scale(1.0);  opacity: 0.18; }
 }
 
 @keyframes nebulaDrift2 {
-  0% { transform: translate(0, 0) scale(1); opacity: 0.10; }
-  50% { transform: translate(-40px, -24px) scale(1.12); opacity: 0.16; }
-  100% { transform: translate(16px, -36px) scale(1.02); opacity: 0.12; }
+  0%   { transform: scale(0.96); opacity: 0.18; }
+  50%  { transform: scale(1.10); opacity: 0.30; }
+  100% { transform: scale(1.0);  opacity: 0.20; }
 }
 
 /* Subtle Film Grain Texture for Print / Cinema Finish */
@@ -593,18 +584,20 @@ html, body {
   color: var(--gold-warm);
 }
 
-/* ==================== Sharp Editorial Obsidian Folio Frame ==================== */
+/* ==================== Translucent Obsidian Ritual Altar Frame ==================== */
+/* Semi-translucent so the Levitating Sorceress Queen, scarlet rune sigil & candles shine behind the floating cards! */
 .flipbook-frame {
   position: relative;
   padding: 18px 24px 24px;
   border-radius: 4px;
   background:
-    linear-gradient(180deg, rgba(18, 17, 15, 0.92) 0%, rgba(12, 11, 10, 0.96) 100%);
-  border: 1px solid rgba(201, 180, 137, 0.28);
+    linear-gradient(180deg, rgba(14, 9, 9, 0.48) 0%, rgba(10, 7, 7, 0.68) 100%);
+  border: 1px solid rgba(196, 62, 62, 0.34);
   box-shadow:
-    0 28px 72px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(224, 195, 137, 0.16);
-  backdrop-filter: blur(10px);
+    0 28px 72px rgba(0, 0, 0, 0.72),
+    0 0 42px rgba(143, 22, 22, 0.22),
+    inset 0 1px 0 rgba(224, 195, 137, 0.2);
+  backdrop-filter: blur(5px);
   touch-action: manipulation;
 }
 
@@ -981,12 +974,64 @@ html, body {
   transform: scale(0.95);
 }
 
-/* Antique Brass Spiral Ring Binder Top */
+/* ==================== Queen's Levitating Magic Card Binder & Dynamic Ground Shadow ==================== */
 .card-binder {
   position: relative;
   width: 100%;
   padding-top: 10px;
+  padding-bottom: 12px;
   overscroll-behavior: contain;
+  animation: queenCardFloat 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Staggered organic telekinetic levitation phases across cards */
+.flip-column:nth-child(1) .card-binder { animation-delay: 0s; }
+.flip-column:nth-child(2) .card-binder { animation-delay: -1.35s; animation-duration: 4.8s; }
+.flip-column:nth-child(3) .card-binder { animation-delay: -2.6s;  animation-duration: 4.2s; }
+.flip-column:nth-child(4) .card-binder { animation-delay: -0.8s;  animation-duration: 5.0s; }
+
+/* Elliptical Scarlet-Obsidian Floating Shadow synced beneath each levitating card! */
+.card-binder::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 0;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(168, 28, 28, 0.42) 48%,
+    transparent 76%
+  );
+  filter: blur(3px);
+  pointer-events: none;
+  animation: queenShadowFloat 4.4s ease-in-out infinite;
+}
+
+.flip-column:nth-child(1) .card-binder::after { animation-delay: 0s; }
+.flip-column:nth-child(2) .card-binder::after { animation-delay: -1.35s; animation-duration: 4.8s; }
+.flip-column:nth-child(3) .card-binder::after { animation-delay: -2.6s;  animation-duration: 4.2s; }
+.flip-column:nth-child(4) .card-binder::after { animation-delay: -0.8s;  animation-duration: 5.0s; }
+
+@keyframes queenCardFloat {
+  0%, 100% { transform: translateY(0px) rotate(-0.35deg); }
+  50%      { transform: translateY(-9px) rotate(0.45deg); }
+}
+
+@keyframes queenShadowFloat {
+  0%, 100% { transform: scaleX(1.02) scaleY(1); opacity: 0.85; }
+  50%      { transform: scaleX(0.80) scaleY(0.75); opacity: 0.44; }
+}
+
+.syllables-stage:not([data-syllables="1"]) .card-binder {
+  padding-bottom: 8px;
+}
+
+.syllables-stage:not([data-syllables="1"]) .card-binder::after {
+  height: 8px;
 }
 
 .spiral-rings {
@@ -1042,9 +1087,10 @@ html, body {
     linear-gradient(168deg, #f0ebe0 0%, #e6dfd2 60%, #dad1c0 100%);
   border: 1.5px solid rgba(189, 164, 116, 0.65);
   box-shadow:
-    0 16px 32px rgba(0, 0, 0, 0.68),
+    0 18px 34px rgba(0, 0, 0, 0.72),
+    0 0 22px rgba(179, 32, 32, 0.24),
     inset 0 0 0 4px rgba(240, 235, 224, 0.5),
-    inset 0 0 0 5px rgba(138, 115, 76, 0.2),
+    inset 0 0 0 5px rgba(138, 115, 76, 0.24),
     inset 0 -16px 26px rgba(92, 78, 56, 0.14);
   transition: transform 0.2s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   overflow: hidden;
@@ -1118,13 +1164,14 @@ html, body {
 }
 
 .flip-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--gold-bright);
+  transform: translateY(-4px);
+  border-color: #d94444;
   box-shadow:
-    0 20px 38px rgba(0, 0, 0, 0.76),
-    0 0 18px rgba(224, 195, 137, 0.22),
+    0 22px 40px rgba(0, 0, 0, 0.78),
+    0 0 28px rgba(196, 38, 38, 0.44),
+    0 0 14px rgba(224, 195, 137, 0.3),
     inset 0 0 0 4px rgba(240, 235, 224, 0.55),
-    inset 0 0 0 5px rgba(143, 29, 29, 0.24);
+    inset 0 0 0 5px rgba(143, 29, 29, 0.32);
 }
 
 .flip-card:focus-visible {
@@ -2721,9 +2768,8 @@ html, body {
     gap: 12px;
   }
 
-  .gothic-hero-backdrop {
-    height: 44vh;
-    background-position: 68% 20%;
+  .queen-sanctuary-backdrop {
+    background-position: center 14%;
   }
 
   .grimoire-header {
@@ -2822,6 +2868,7 @@ html, body {
 
   .card-binder {
     padding-top: 7px;
+    padding-bottom: 9px;
   }
 
   .flip-card {
@@ -2932,6 +2979,9 @@ html, body {
 
 /* Respect Reduced Motion Accessibility Preference */
 @media (prefers-reduced-motion: reduce) {
+  .queen-sanctuary-backdrop,
+  .card-binder,
+  .card-binder::after,
   .nebula-1,
   .nebula-2,
   .brand-emblem,

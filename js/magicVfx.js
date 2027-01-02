@@ -55,7 +55,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     ambientParticles.length = 0;
     const area = window.innerWidth * window.innerHeight;
     const count = reducedMotion ? 18 : Math.min(72, Math.floor(area / 20000) + 28);
-    const palette = ['#e8cfa0', '#d4b578', '#c8c2b8', '#b89f74', '#c95c50', '#f5efe4'];
+    const palette = ['#e5463e', '#f0c478', '#b82020', '#ffd89b', '#d9534f', '#f6ebd4'];
     for (let i = 0; i < count; i++) {
       const depth = Math.random(); // 0 = far/tiny, 1 = close/bright
       const isDiamond = depth > 0.78;
@@ -1034,7 +1034,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
 
       // Only spawn graceful faint fairy dust (capped to stay ultra-smooth)
       if (burstParticles.length > 140) return;
-      const colors = ['#e5c88c', '#d6d1c7', '#c95248'];
+      const colors = ['#e5463e', '#f0c478', '#b82020'];
       burstParticles.push({
         x: e.clientX + (Math.random() - 0.5) * 6,
         y: e.clientY + (Math.random() - 0.5) * 6,
