@@ -5,6 +5,7 @@
    ========================================================================== */
 
 :root {
+  color-scheme: dark;
   --bg-deep: #0c0b0a;
   --bg-charcoal: #141311;
   --surface: rgba(17, 16, 14, 0.88);
@@ -1310,9 +1311,9 @@ html, body {
 }
 
 .flip-card.is-context-morphed[data-morph-kind="schwa"] .card-letter {
-  color: #3f3a34;
-  opacity: 0.86;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: #24201c;
+  opacity: 0.92;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 @keyframes morphSchwaMist {

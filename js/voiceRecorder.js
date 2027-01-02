@@ -32,7 +32,8 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     }
     if (t === 's' && contextualOverride && contextualOverride.ipa === '/z/') return 'g:s_z';
     if (contextualOverride && contextualOverride.boosted) return `g:${t}_long`;
-    if (contextualOverride && contextualOverride.ipa === '/ʃ/' && (t === 'c' || t === 't' || t === 's')) return `g:${t}_sh`;
+    if (contextualOverride && contextualOverride.ipa === '/ʃ/' && (t === 'c' || t === 't' || t === 's' || t === 'sc')) return `g:${t}_sh`;
+    if (contextualOverride && contextualOverride.ipa === '/s/' && t === 'sc') return 'g:sc_s';
     if (contextualOverride && contextualOverride.ipa === '/tʃ/' && t === 't') return 'g:t_ch';
     if (contextualOverride && contextualOverride.ipa === '/dʒ/' && t === 'd') return 'g:d_j';
     if (contextualOverride && contextualOverride.ipa === '/ʒ/' && t === 's') return 'g:s_zh';

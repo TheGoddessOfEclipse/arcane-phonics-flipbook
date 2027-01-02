@@ -721,8 +721,8 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     let ruleBadges = [];
     const wordForContext = fullWordCtx || rawWord;
 
-    if ((beg.text === 'c' || beg.text === 't' || beg.text === 's') && isPalatalVowel && end.text.length > 0) {
-      // cial, cian, cious, tion, tial, tious, sion -> /ʃ/ (or /ʒ/ for voiced -sion like television/decision!) + /ə/ + coda!
+    if ((beg.text === 'c' || beg.text === 't' || beg.text === 's' || beg.text === 'sc') && isPalatalVowel && end.text.length > 0) {
+      // scious (conscious/luscious), scie(nce) (conscience), cial, cian, cious, tion, tial, tious, sion -> /ʃ/ (or /ʒ/ for voiced -sion!) + /ə/ + coda!
       const isVoicedSion = beg.text === 's' && (
         (vowelOv && Array.isArray(vowelOv.onsetPhones) && vowelOv.onsetPhones.includes('ZH') && !vowelOv.onsetPhones.includes('SH')) ||
         PALATAL_S_ZH_RE.test(wordForContext)
@@ -741,6 +741,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
 
       if (isVoicedSion && end.text === 'n') spokenSyllableHint = 'zhun';
       else if (end.text === 'n') spokenSyllableHint = 'shun';
+      else if (end.text === 'nce') spokenSyllableHint = 'shuns';
       else if (end.text === 'l') spokenSyllableHint = 'shul';
       else if (end.text === 's' || end.text === 'us') spokenSyllableHint = 'shus';
       else if (end.text === 'nt') spokenSyllableHint = 'shunt';
@@ -853,6 +854,15 @@ window.ArcanePhonics = window.ArcanePhonics || {};
         spokenSyllableHint = 'sh' + mid.text + end.text + (isMagicE ? 'e' : '');
         ruleBadges.push('✨ 法語字源 ch→/ʃ/');
       }
+    } else if (beg.text === 'sc' && nextStartsSoft) {
+      // Soft SC before e / i / y (scene, scent, science, scientist, scissors, fascinate, descend, ascend, crescent) -> /s/ (silent c!)
+      begIpa = '/s/';
+      begTts = 'sss';
+      begMorphLabel = '⚡ 無聲 c /s/';
+      begPhonemeOverride = ['s'];
+      begVoiceFallback = 'g:s';
+      spokenSyllableHint = 's' + mid.text + end.text + (isMagicE ? 'e' : '');
+      ruleBadges.push('👻 無聲 c (sc→/s/)');
     } else if (beg.text === 'c' && nextStartsSoft) {
       begIpa = '/s/';
       begTts = 'sss';

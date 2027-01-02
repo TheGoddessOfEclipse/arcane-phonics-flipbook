@@ -222,6 +222,12 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     especially:   { syllables: [['', 'e', 's'], ['p', 'e', ''], ['c', 'ia', 'l'], ['l', 'y', '']], suffix: '' },
     delicious:    { syllables: [['d', 'e', ''], ['l', 'i', ''], ['c', 'iou', 's']], suffix: '' },
     precious:     { syllables: [['pr', 'e', ''], ['c', 'iou', 's']], suffix: '' },
+    conscious:    { syllables: [['c', 'o', 'n'], ['sc', 'iou', 's']], suffix: '' },
+    unconscious:  { syllables: [['', 'u', 'n'], ['c', 'o', 'n'], ['sc', 'iou', 's']], suffix: '' },
+    subconscious: { syllables: [['s', 'u', 'b'], ['c', 'o', 'n'], ['sc', 'iou', 's']], suffix: '' },
+    conscience:   { syllables: [['c', 'o', 'n'], ['sc', 'ie', 'nce']], suffix: '' },
+    science:      { syllables: [['sc', 'i', ''], ['', 'e', 'nce']], suffix: '' },
+    scientist:    { syllables: [['sc', 'i', ''], ['', 'e', 'n'], ['t', 'i', 'st']], suffix: '' },
     evening:      { syllables: [['', 'e', 've'], ['n', 'i', 'ng']], suffix: '' },
     vegetable:    { syllables: [['v', 'e', 'ge'], ['t', 'a', ''], ['b', '', 'le']], suffix: '' },
     several:      { syllables: [['s', 'e', 'v'], ['', 'er', ''], ['', 'a', 'l']], suffix: '' },
@@ -243,7 +249,7 @@ window.ArcanePhonics = window.ArcanePhonics || {};
 
   // Inseparable English syllable morphemes (beg|mid|end)
   const ATOMIC_MORPHEMES = new Set([
-    't|io|n', 's|io|n', 'c|ia|n', 'c|ia|l', 't|ia|l', 'c|iou|s', 't|iou|s', 't|ure|', 's|ure|'
+    't|io|n', 's|io|n', 'c|ia|n', 'c|ia|l', 't|ia|l', 'c|iou|s', 't|iou|s', 'sc|iou|s', 'sc|ie|nce', 't|ure|', 's|ure|'
   ]);
 
   function buildSlotMaps() {
@@ -295,9 +301,9 @@ window.ArcanePhonics = window.ArcanePhonics || {};
     let score = 0;
     const key3 = `${begItem.text}|${midItem.text}|${endItem.text}`;
 
-    // 1. Huge bonus for inseparable English syllable morphemes (`tion`, `sion`, `cian`, `ture`, `sure`)
+    // 1. Huge bonus for inseparable English syllable morphemes (`scious`, `tion`, `sion`, `cian`, `ture`, `sure`)
     if (ATOMIC_MORPHEMES.has(key3)) {
-      score += 36;
+      score += (begItem.text === 'sc' ? 44 : 36);
     } else if (HIATUS_VOWELS.has(midItem.text)) {
       // Penalize fusing hiatus pairs (`ia, io, ua, eo, ae`) into 1 syllable outside tion/sion/cian!
       // Fixes `tio·nary`, `pia·no`, `ra·dio`, `vi·deo`, `di·ary`!
