@@ -586,10 +586,17 @@
       </div>
       <button class="flip-arrow flip-prev" aria-label="上一張">▲</button>
       <div class="card-binder">
-        <div class="spiral-rings" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="flip-card-stage">
           <div class="flip-card" id="${cardId}" tabindex="0" role="button" title="點擊發音 · 長按開啟老師錄音 · 滾輪或拖曳翻頁">
             <div class="card-aura"></div>
+            <div class="card-filigree" aria-hidden="true">
+              <span class="cf-c cf-tl"></span>
+              <span class="cf-c cf-tr"></span>
+              <span class="cf-c cf-bl"></span>
+              <span class="cf-c cf-br"></span>
+              <span class="cf-medallion cf-top"></span>
+              <span class="cf-medallion cf-bot"></span>
+            </div>
             <div class="card-cat-tag" id="${catTagId}">分類</div>
             <span class="card-mic-badge" title="已套用老師自訂錄音">🎙️</span>
             <div class="card-letter" id="${letterId}">a</div>

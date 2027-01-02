@@ -926,11 +926,11 @@ html, body {
   transform: scale(0.95);
 }
 
-/* ==================== Queen's Levitating Magic Card Binder & Dynamic Ground Shadow ==================== */
+/* ==================== Queen's Levitating Antique Grimoire Card & Ground Shadow ==================== */
 .card-binder {
   position: relative;
   width: 100%;
-  padding-top: 10px;
+  padding-top: 2px;
   padding-bottom: 12px;
   overscroll-behavior: contain;
   animation: queenCardFloat 4.4s ease-in-out infinite;
@@ -986,29 +986,6 @@ html, body {
   height: 8px;
 }
 
-.spiral-rings {
-  position: absolute;
-  top: 0;
-  left: 20%;
-  right: 20%;
-  height: 18px;
-  display: flex;
-  justify-content: space-between;
-  z-index: 22;
-  pointer-events: none;
-}
-
-.spiral-rings span {
-  width: 8px;
-  height: 18px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #3c2f1c 0%, #cfb47e 48%, #594629 100%);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.78);
-}
-
-.syllables-stage:not([data-syllables="1"]) .spiral-rings { height: 14px; }
-.syllables-stage:not([data-syllables="1"]) .spiral-rings span { width: 6px; height: 14px; }
-
 /* 3D Perspective Stage */
 .flip-card-stage {
   position: relative;
@@ -1018,14 +995,17 @@ html, body {
   touch-action: pan-x;
 }
 
-/* Tactile Bone-Parchment Folio Card (Signature Six-of-Crows Dark vs Parchment Contrast!) */
+/* Centuries-Old Weathered Tarot / Grimoire Parchment Card */
 .flip-card {
+  --filigree-ink: rgba(86, 54, 24, 0.76);
+  --filigree-line: rgba(92, 60, 26, 0.48);
+  --filigree-line-soft: rgba(112, 74, 34, 0.28);
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 3.4;
+  aspect-ratio: 3 / 3.45;
   min-height: 188px;
-  border-radius: 4px;
-  padding: 16px 8px;
+  border-radius: 7px;
+  padding: 18px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1035,29 +1015,62 @@ html, body {
   transform-origin: center top;
   transform-style: preserve-3d;
   background:
-    radial-gradient(ellipse at 50% 25%, rgba(255, 252, 245, 0.65) 0%, transparent 65%),
-    linear-gradient(168deg, #f0ebe0 0%, #e6dfd2 60%, #dad1c0 100%);
-  border: 1.5px solid rgba(189, 164, 116, 0.65);
+    radial-gradient(ellipse at 50% 34%, rgba(255, 246, 224, 0.52) 0%, transparent 56%),
+    radial-gradient(circle at 14% 16%, rgba(128, 82, 34, 0.26) 0%, transparent 38%),
+    radial-gradient(circle at 86% 84%, rgba(92, 54, 20, 0.34) 0%, transparent 44%),
+    radial-gradient(circle at 82% 20%, rgba(140, 92, 38, 0.16) 0%, transparent 30%),
+    radial-gradient(circle at 18% 86%, rgba(102, 62, 24, 0.24) 0%, transparent 36%),
+    linear-gradient(158deg, #e5d5b7 0%, #d8c29a 46%, #c8ad7f 82%, #b79664 100%);
+  border: 1.5px solid #8c6c3e;
   box-shadow:
-    0 18px 34px rgba(0, 0, 0, 0.72),
-    0 0 22px rgba(179, 32, 32, 0.24),
-    inset 0 0 0 4px rgba(240, 235, 224, 0.5),
-    inset 0 0 0 5px rgba(138, 115, 76, 0.24),
-    inset 0 -16px 26px rgba(92, 78, 56, 0.14);
+    0 3px 0 #7b5e36,
+    0 4.5px 0 #4a351c,
+    0 18px 34px rgba(0, 0, 0, 0.78),
+    0 0 22px rgba(168, 30, 30, 0.22),
+    inset 0 0 28px rgba(68, 41, 16, 0.42),
+    inset 0 0 7px rgba(38, 21, 8, 0.54),
+    inset 0 1px 0 rgba(255, 245, 220, 0.55);
   transition: transform 0.2s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   overflow: hidden;
 }
 
+/* Organic per-slot age-stain variation so every floating card feels hand-aged, not stamped */
+.flip-column:nth-child(2) .flip-card {
+  background:
+    radial-gradient(ellipse at 54% 38%, rgba(255, 246, 224, 0.48) 0%, transparent 56%),
+    radial-gradient(circle at 84% 14%, rgba(120, 74, 28, 0.28) 0%, transparent 40%),
+    radial-gradient(circle at 16% 82%, rgba(92, 54, 20, 0.34) 0%, transparent 44%),
+    radial-gradient(circle at 22% 24%, rgba(145, 96, 40, 0.16) 0%, transparent 32%),
+    linear-gradient(166deg, #e2d1b2 0%, #d4bd94 48%, #c5a97b 84%, #b39260 100%);
+}
+
+.flip-column:nth-child(3) .flip-card {
+  background:
+    radial-gradient(ellipse at 46% 32%, rgba(255, 245, 220, 0.48) 0%, transparent 55%),
+    radial-gradient(circle at 18% 76%, rgba(114, 68, 26, 0.30) 0%, transparent 42%),
+    radial-gradient(circle at 88% 26%, rgba(102, 62, 24, 0.26) 0%, transparent 38%),
+    radial-gradient(circle at 76% 88%, rgba(86, 50, 18, 0.30) 0%, transparent 40%),
+    linear-gradient(150deg, #e6d7ba 0%, #d6bf96 50%, #c4a87a 84%, #b2915f 100%);
+}
+
+.flip-column:nth-child(4) .flip-card {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 246, 224, 0.46) 0%, transparent 54%),
+    radial-gradient(circle at 20% 18%, rgba(108, 66, 24, 0.28) 0%, transparent 38%),
+    radial-gradient(circle at 80% 78%, rgba(96, 58, 22, 0.34) 0%, transparent 44%),
+    linear-gradient(172deg, #e3d3b4 0%, #d5be95 48%, #c4a779 84%, #b08f5d 100%);
+}
+
 .syllables-stage[data-syllables="2"] .flip-card {
   min-height: 132px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .syllables-stage[data-syllables="3"] .flip-card,
 .syllables-stage[data-syllables="4"] .flip-card,
 .syllables-stage[data-syllables="5"] .flip-card {
   min-height: 106px;
-  border-radius: 3px;
+  border-radius: 5px;
 }
 
 /* Antique Candlelight Gold Sheen Sweep on Hover / Speak */
@@ -1068,14 +1081,14 @@ html, body {
   background: linear-gradient(
     118deg,
     transparent 35%,
-    rgba(255, 250, 235, 0.08) 44%,
+    rgba(255, 248, 228, 0.08) 44%,
     rgba(224, 195, 137, 0.34) 50%,
-    rgba(255, 255, 255, 0.45) 52%,
+    rgba(255, 252, 240, 0.44) 52%,
     transparent 64%
   );
   transform: translateX(-115%) skewX(-12deg);
   pointer-events: none;
-  z-index: 3;
+  z-index: 4;
   opacity: 0;
 }
 
@@ -1097,33 +1110,115 @@ html, body {
   100% { transform: translateX(110%) skewX(-12deg); opacity: 0; }
 }
 
-/* Realistic Stacked Paper Edge Lines at Card Bottom */
+/* Full-Surface Aged Rag-Paper Fiber, Foxing Spots, Micro-Crease & Weathered Patina */
 .flip-card::after {
   content: '';
   position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 0;
-  height: 5px;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(42, 34, 24, 0.24) 0px,
-    rgba(42, 34, 24, 0.24) 1px,
-    transparent 1px,
-    transparent 2.5px
-  );
-  opacity: 0.65;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    linear-gradient(128deg, transparent 74%, rgba(62, 36, 14, 0.16) 75.5%, rgba(255, 246, 222, 0.24) 76.2%, transparent 78%),
+    linear-gradient(312deg, transparent 80%, rgba(56, 32, 12, 0.13) 81.2%, rgba(255, 246, 222, 0.18) 81.8%, transparent 83.2%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.18'/%3E%3Ccircle cx='26' cy='38' r='1.7' fill='%23633c19' opacity='0.26'/%3E%3Ccircle cx='148' cy='29' r='2.3' fill='%23573315' opacity='0.19'/%3E%3Ccircle cx='116' cy='150' r='1.5' fill='%23633c19' opacity='0.28'/%3E%3Ccircle cx='42' cy='134' r='3.1' fill='%23784a22' opacity='0.15'/%3E%3Ccircle cx='160' cy='116' r='1.2' fill='%234f2d11' opacity='0.28'/%3E%3Ccircle cx='82' cy='20' r='1.0' fill='%235c3617' opacity='0.24'/%3E%3Ccircle cx='18' cy='98' r='1.4' fill='%236a411f' opacity='0.22'/%3E%3Ccircle cx='136' cy='78' r='1.1' fill='%235c3617' opacity='0.22'/%3E%3Ccircle cx='66' cy='162' r='2.0' fill='%236b421f' opacity='0.17'/%3E%3Cpath d='M10 62 Q44 56 76 65' stroke='%23573517' stroke-width='0.5' fill='none' opacity='0.18'/%3E%3Cpath d='M106 122 Q138 128 170 118' stroke='%23573517' stroke-width='0.45' fill='none' opacity='0.16'/%3E%3Cpath d='M124 14 Q146 34 166 56' stroke='%23472910' stroke-width='0.6' fill='none' opacity='0.14'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 180px 180px;
+  mix-blend-mode: multiply;
+  opacity: 0.92;
 }
+
+/* Engraved Antique Double Border, Baroque Corner Scrolls & Tarot Star Medallions */
+.card-filigree {
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--filigree-line);
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.card-filigree::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--filigree-line-soft);
+  border-radius: 2px;
+}
+
+.cf-c {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  background-color: var(--filigree-ink);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M1.5 29 V6.5 Q1.5 1.5 6.5 1.5 H29' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M5.5 22 V9 Q5.5 5.5 9 5.5 H22' stroke='%23000' stroke-width='1.05' opacity='0.82'/%3E%3Cpath d='M1.5 14 C7.5 13.5 13.5 7.5 14 1.5' stroke='%23000' stroke-width='1.25'/%3E%3Cpath d='M6 17 C11.5 16 16 11.5 17 6' stroke='%23000' stroke-width='0.85' opacity='0.72'/%3E%3Cpolygon points='8.5,8.5 11.6,7.2 12.8,10.3 9.7,11.6' fill='%23000' opacity='0.88'/%3E%3Ccircle cx='4.2' cy='4.2' r='1.35' fill='%23000'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M1.5 29 V6.5 Q1.5 1.5 6.5 1.5 H29' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M5.5 22 V9 Q5.5 5.5 9 5.5 H22' stroke='%23000' stroke-width='1.05' opacity='0.82'/%3E%3Cpath d='M1.5 14 C7.5 13.5 13.5 7.5 14 1.5' stroke='%23000' stroke-width='1.25'/%3E%3Cpath d='M6 17 C11.5 16 16 11.5 17 6' stroke='%23000' stroke-width='0.85' opacity='0.72'/%3E%3Cpolygon points='8.5,8.5 11.6,7.2 12.8,10.3 9.7,11.6' fill='%23000' opacity='0.88'/%3E%3Ccircle cx='4.2' cy='4.2' r='1.35' fill='%23000'/%3E%3C/svg%3E");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.cf-tl { top: -1px; left: -1px; }
+.cf-tr { top: -1px; right: -1px; transform: scaleX(-1); }
+.cf-bl { bottom: -1px; left: -1px; transform: scaleY(-1); }
+.cf-br { bottom: -1px; right: -1px; transform: scale(-1, -1); }
+
+.cf-medallion {
+  position: absolute;
+  left: 50%;
+  width: 38px;
+  height: 11px;
+  transform: translateX(-50%);
+  background-color: var(--filigree-ink);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 12' fill='none'%3E%3Cline x1='2' y1='6' x2='13' y2='6' stroke='%23000' stroke-width='1' opacity='0.72'/%3E%3Cline x1='31' y1='6' x2='42' y2='6' stroke='%23000' stroke-width='1' opacity='0.72'/%3E%3Ccircle cx='14.5' cy='6' r='1.15' fill='%23000' opacity='0.82'/%3E%3Ccircle cx='29.5' cy='6' r='1.15' fill='%23000' opacity='0.82'/%3E%3Cpath d='M22 1 L23.7 4.4 L27.5 6 L23.7 7.6 L22 11 L20.3 7.6 L16.5 6 L20.3 4.4 Z' fill='%23000'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 12' fill='none'%3E%3Cline x1='2' y1='6' x2='13' y2='6' stroke='%23000' stroke-width='1' opacity='0.72'/%3E%3Cline x1='31' y1='6' x2='42' y2='6' stroke='%23000' stroke-width='1' opacity='0.72'/%3E%3Ccircle cx='14.5' cy='6' r='1.15' fill='%23000' opacity='0.82'/%3E%3Ccircle cx='29.5' cy='6' r='1.15' fill='%23000' opacity='0.82'/%3E%3Cpath d='M22 1 L23.7 4.4 L27.5 6 L23.7 7.6 L22 11 L20.3 7.6 L16.5 6 L20.3 4.4 Z' fill='%23000'/%3E%3C/svg%3E");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.cf-top { top: -5px; }
+.cf-bot { bottom: -5px; }
+
+.syllables-stage[data-syllables="2"] .card-filigree { inset: 5px; }
+.syllables-stage[data-syllables="2"] .cf-c { width: 17px; height: 17px; }
+.syllables-stage[data-syllables="2"] .cf-medallion { width: 28px; height: 9px; }
+.syllables-stage[data-syllables="2"] .cf-top { top: -4px; }
+.syllables-stage[data-syllables="2"] .cf-bot { bottom: -4px; }
+
+.syllables-stage[data-syllables="3"] .card-filigree,
+.syllables-stage[data-syllables="4"] .card-filigree,
+.syllables-stage[data-syllables="5"] .card-filigree { inset: 4px; }
+.syllables-stage[data-syllables="3"] .card-filigree::before,
+.syllables-stage[data-syllables="4"] .card-filigree::before,
+.syllables-stage[data-syllables="5"] .card-filigree::before { inset: 2px; }
+.syllables-stage[data-syllables="3"] .cf-c,
+.syllables-stage[data-syllables="4"] .cf-c,
+.syllables-stage[data-syllables="5"] .cf-c { width: 13px; height: 13px; }
+.syllables-stage[data-syllables="3"] .cf-medallion,
+.syllables-stage[data-syllables="4"] .cf-medallion,
+.syllables-stage[data-syllables="5"] .cf-medallion { width: 22px; height: 7px; }
+.syllables-stage[data-syllables="3"] .cf-top,
+.syllables-stage[data-syllables="4"] .cf-top,
+.syllables-stage[data-syllables="5"] .cf-top { top: -3.5px; }
+.syllables-stage[data-syllables="3"] .cf-bot,
+.syllables-stage[data-syllables="4"] .cf-bot,
+.syllables-stage[data-syllables="5"] .cf-bot { bottom: -3.5px; }
 
 .flip-card:hover {
   transform: translateY(-4px);
-  border-color: #d94444;
+  border-color: #c84238;
   box-shadow:
-    0 22px 40px rgba(0, 0, 0, 0.78),
+    0 3px 0 #7b5e36,
+    0 4.5px 0 #4a351c,
+    0 22px 40px rgba(0, 0, 0, 0.82),
     0 0 28px rgba(196, 38, 38, 0.44),
     0 0 14px rgba(224, 195, 137, 0.3),
-    inset 0 0 0 4px rgba(240, 235, 224, 0.55),
-    inset 0 0 0 5px rgba(143, 29, 29, 0.32);
+    inset 0 0 28px rgba(72, 42, 16, 0.44),
+    inset 0 0 8px rgba(143, 29, 29, 0.28);
 }
 
 .flip-card:focus-visible {
@@ -1135,50 +1230,69 @@ html, body {
   transform: scale(1.055) translateY(-4px);
   border-color: var(--crimson-bright) !important;
   box-shadow:
-    0 0 36px rgba(179, 38, 38, 0.58),
+    0 3px 0 #6e4f2a,
+    0 0 36px rgba(179, 38, 38, 0.62),
     0 0 18px rgba(224, 195, 137, 0.45),
-    inset 0 0 18px rgba(143, 29, 29, 0.14);
+    inset 0 0 24px rgba(143, 29, 29, 0.22);
 }
 
 .flip-card.is-speaking .card-letter {
-  color: #5e1111;
+  color: #5a1010;
 }
 
-/* Magic E / Long Vowel Boosted Parchment (Warm Candlelight Gilded Folio) */
+/* Magic E / Long Vowel Boosted Parchment (Illuminated Gold-Leaf Medieval Vellum) */
 .flip-card.is-magic-boosted {
+  --filigree-ink: rgba(132, 86, 16, 0.88);
+  --filigree-line: rgba(154, 102, 20, 0.62);
+  --filigree-line-soft: rgba(178, 126, 36, 0.36);
   border-color: #c89b44 !important;
   background:
-    radial-gradient(circle at 50% 42%, rgba(232, 196, 118, 0.42), transparent 68%),
-    linear-gradient(168deg, #f8f0dc 0%, #ede0be 64%, #dfcc9f 100%);
+    radial-gradient(circle at 50% 42%, rgba(252, 224, 146, 0.56), transparent 64%),
+    radial-gradient(circle at 16% 18%, rgba(152, 102, 26, 0.26) 0%, transparent 40%),
+    radial-gradient(circle at 86% 84%, rgba(126, 78, 18, 0.32) 0%, transparent 44%),
+    linear-gradient(162deg, #f3e4be 0%, #e4ca90 54%, #cfa960 100%);
   animation: magicBoostBreathe 2.8s ease-in-out infinite;
 }
 
 @keyframes magicBoostBreathe {
   0%, 100% {
     box-shadow:
-      0 14px 28px rgba(0, 0, 0, 0.65),
-      0 0 18px rgba(200, 155, 68, 0.34),
-      inset 0 0 0 4px rgba(248, 240, 220, 0.5),
-      inset 0 0 0 5px rgba(180, 130, 44, 0.38);
+      0 3px 0 #8a692b,
+      0 4.5px 0 #523b15,
+      0 16px 30px rgba(0, 0, 0, 0.72),
+      0 0 20px rgba(200, 155, 68, 0.38),
+      inset 0 0 26px rgba(120, 74, 16, 0.34),
+      inset 0 0 6px rgba(84, 50, 10, 0.45);
   }
   50% {
     box-shadow:
-      0 16px 32px rgba(0, 0, 0, 0.7),
-      0 0 32px rgba(224, 195, 137, 0.58),
-      inset 0 0 0 4px rgba(248, 240, 220, 0.6),
-      inset 0 0 0 5px rgba(180, 130, 44, 0.58);
+      0 3px 0 #9b7732,
+      0 4.5px 0 #5a4117,
+      0 18px 34px rgba(0, 0, 0, 0.76),
+      0 0 34px rgba(224, 195, 137, 0.62),
+      inset 0 0 24px rgba(150, 98, 22, 0.38),
+      inset 0 0 6px rgba(102, 62, 12, 0.5);
   }
 }
 
 /* ==================== Special Context-Morphed Pronunciation Card Aura ==================== */
 /* Consonant Morph (ch->/k/, ch->/ʃ/, c/t/s->/ʃ/, Soft C/G, -ed->/t/ /d/):
-   Dramatic Inverted Obsidian & Burnished-Gold Alchemy Card (pops unmistakably among parchment!) */
+   Charred Obsidian-Leather & Burnished Brass Alchemy Card */
 .flip-card.is-context-morphed[data-morph-kind="consonant"] {
-  border-color: #d8b979 !important;
+  --filigree-ink: rgba(228, 196, 128, 0.85);
+  --filigree-line: rgba(216, 182, 114, 0.54);
+  --filigree-line-soft: rgba(196, 158, 92, 0.28);
+  border-color: #c8a664 !important;
   background:
-    radial-gradient(circle at 50% 42%, rgba(143, 29, 29, 0.28), rgba(216, 185, 121, 0.08) 46%, transparent 74%),
-    linear-gradient(168deg, #1f1b17 0%, #141210 62%, #0c0b0a 100%);
+    radial-gradient(circle at 50% 42%, rgba(143, 29, 29, 0.32), rgba(216, 185, 121, 0.08) 46%, transparent 74%),
+    radial-gradient(circle at 18% 18%, rgba(92, 58, 28, 0.22) 0%, transparent 42%),
+    linear-gradient(164deg, #231d17 0%, #16120f 58%, #0d0a08 100%);
   animation: morphConsonantGlow 2.8s ease-in-out infinite;
+}
+
+.flip-card.is-context-morphed[data-morph-kind="consonant"]::after {
+  mix-blend-mode: overlay;
+  opacity: 0.45;
 }
 
 .flip-card.is-context-morphed[data-morph-kind="consonant"] .card-aura {
@@ -1214,18 +1328,20 @@ html, body {
 @keyframes morphConsonantGlow {
   0%, 100% {
     box-shadow:
-      0 14px 28px rgba(0, 0, 0, 0.72),
+      0 3px 0 #4d3c22,
+      0 4.5px 0 #261d11,
+      0 16px 30px rgba(0, 0, 0, 0.78),
       0 0 20px rgba(216, 185, 121, 0.34),
-      inset 0 0 0 4px rgba(16, 14, 12, 0.8),
-      inset 0 0 0 5px rgba(216, 185, 121, 0.34);
+      inset 0 0 24px rgba(0, 0, 0, 0.65);
   }
   50% {
     box-shadow:
-      0 16px 32px rgba(0, 0, 0, 0.78),
-      0 0 32px rgba(179, 38, 38, 0.45),
-      0 0 18px rgba(224, 195, 137, 0.48),
-      inset 0 0 0 4px rgba(16, 14, 12, 0.8),
-      inset 0 0 0 5px rgba(224, 195, 137, 0.58);
+      0 3px 0 #634d2c,
+      0 4.5px 0 #2d2213,
+      0 18px 34px rgba(0, 0, 0, 0.82),
+      0 0 32px rgba(179, 38, 38, 0.48),
+      0 0 18px rgba(224, 195, 137, 0.52),
+      inset 0 0 26px rgba(0, 0, 0, 0.7);
   }
 }
 
@@ -1234,12 +1350,17 @@ html, body {
   to   { transform: rotate(360deg); }
 }
 
-/* Weakened Schwa Vowel (/ə/, /ər/, unstressed /ɪ/): Weathered Smoky Ash-Vellum */
+/* Weakened Schwa Vowel (/ə/, /ər/, unstressed /ɪ/): Water-Washed Antique Ash-Parchment */
 .flip-card.is-context-morphed[data-morph-kind="schwa"] {
-  border-color: rgba(154, 147, 137, 0.85) !important;
+  --filigree-ink: rgba(74, 66, 56, 0.66);
+  --filigree-line: rgba(82, 74, 64, 0.42);
+  --filigree-line-soft: rgba(94, 86, 74, 0.24);
+  border-color: rgba(138, 126, 108, 0.86) !important;
   background:
-    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.28), transparent 72%),
-    linear-gradient(168deg, #d7d2c8 0%, #c8c2b7 68%, #bbb4a8 100%);
+    radial-gradient(circle at 50% 45%, rgba(248, 244, 236, 0.30), transparent 68%),
+    radial-gradient(circle at 20% 20%, rgba(92, 82, 68, 0.24) 0%, transparent 40%),
+    radial-gradient(circle at 82% 84%, rgba(76, 68, 56, 0.30) 0%, transparent 44%),
+    linear-gradient(164deg, #d1c8b8 0%, #beb4a3 60%, #a99e8b 100%);
   animation: morphSchwaMist 3.2s ease-in-out infinite;
 }
 
@@ -1247,14 +1368,14 @@ html, body {
   inset: 18%;
   border-radius: 50%;
   border: 1px dotted rgba(84, 78, 70, 0.42);
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.26), transparent 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24), transparent 70%);
   opacity: 0.85;
   animation: alchemySpinSlow 24s linear infinite reverse;
 }
 
 .flip-card.is-context-morphed[data-morph-kind="schwa"] .card-cat-tag {
   color: #f4efe6;
-  background: rgba(58, 53, 47, 0.85);
+  background: rgba(58, 53, 47, 0.88);
   border: 1px solid rgba(201, 180, 137, 0.45);
   padding: 1px 7px;
   border-radius: 2px;
@@ -1262,21 +1383,27 @@ html, body {
 }
 
 .flip-card.is-context-morphed[data-morph-kind="schwa"] .card-letter {
-  color: #24201c;
+  color: #26201a;
   opacity: 0.92;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  text-shadow: 0 1px 0 rgba(255, 250, 240, 0.45);
 }
 
 @keyframes morphSchwaMist {
   0%, 100% {
     box-shadow:
-      0 12px 24px rgba(0, 0, 0, 0.62),
-      0 0 14px rgba(200, 194, 184, 0.22);
+      0 3px 0 #766d5e,
+      0 4.5px 0 #484237,
+      0 14px 26px rgba(0, 0, 0, 0.68),
+      0 0 14px rgba(200, 194, 184, 0.22),
+      inset 0 0 24px rgba(64, 56, 46, 0.36);
   }
   50% {
     box-shadow:
-      0 14px 28px rgba(0, 0, 0, 0.68),
-      0 0 24px rgba(224, 218, 208, 0.38);
+      0 3px 0 #827868,
+      0 4.5px 0 #4f483d,
+      0 16px 30px rgba(0, 0, 0, 0.72),
+      0 0 24px rgba(224, 218, 208, 0.36),
+      inset 0 0 22px rgba(64, 56, 46, 0.32);
   }
 }
 
@@ -1353,16 +1480,17 @@ html, body {
   inset: 0;
   z-index: 14;
   pointer-events: none;
-  border-radius: 4px;
+  border-radius: 7px;
   transform-origin: 50% 4px;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
   will-change: transform;
 }
 
+.syllables-stage[data-syllables="2"] .flip-page-ghost { border-radius: 6px; }
 .syllables-stage[data-syllables="3"] .flip-page-ghost,
 .syllables-stage[data-syllables="4"] .flip-page-ghost,
-.syllables-stage[data-syllables="5"] .flip-page-ghost { border-radius: 3px; }
+.syllables-stage[data-syllables="5"] .flip-page-ghost { border-radius: 5px; }
 
 .flip-ghost-front {
   position: absolute !important;
@@ -1390,7 +1518,7 @@ html, body {
   opacity: 0;
 }
 
-/* Sumptuous Obsidian Ink & Burnished-Gold Grimoire Card Back (dramatic contrast vs parchment front!) */
+/* Aged Embossed Leather & Burnished-Gold Antique Tarot Card Back */
 .flip-ghost-back {
   position: absolute;
   inset: 0;
@@ -1401,13 +1529,16 @@ html, body {
   -webkit-backface-visibility: hidden;
   transform: rotateX(180deg) translateZ(1px);
   background:
-    radial-gradient(circle at 50% 45%, rgba(143, 29, 29, 0.34) 0%, rgba(24, 21, 18, 0.98) 54%, #100e0c 100%);
-  border: 2px solid #d4b578;
+    radial-gradient(circle at 50% 48%, rgba(143, 29, 29, 0.36) 0%, rgba(28, 20, 15, 0.96) 56%, #110c09 100%),
+    repeating-linear-gradient(45deg, rgba(212, 181, 120, 0.03) 0 6px, transparent 6px 12px);
+  border: 2px solid #b59255;
   box-shadow:
-    inset 0 0 0 6px rgba(12, 11, 10, 0.85),
-    inset 0 0 0 7.5px rgba(212, 181, 120, 0.52),
-    inset 0 0 26px rgba(143, 29, 29, 0.24),
-    0 14px 30px rgba(0, 0, 0, 0.72);
+    inset 0 0 0 5px rgba(15, 11, 8, 0.88),
+    inset 0 0 0 6.5px rgba(212, 181, 120, 0.56),
+    inset 0 0 0 10px rgba(15, 11, 8, 0.72),
+    inset 0 0 0 11px rgba(212, 181, 120, 0.28),
+    inset 0 0 28px rgba(143, 29, 29, 0.28),
+    0 14px 30px rgba(0, 0, 0, 0.76);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -1418,13 +1549,15 @@ html, body {
   font-size: 2rem;
   color: #e5c88c;
   text-shadow: 0 0 16px rgba(229, 200, 140, 0.72);
-  width: 58%;
+  width: 60%;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 1.5px dashed rgba(212, 181, 120, 0.65);
+  border: 1.5px dashed rgba(212, 181, 120, 0.68);
+  outline: 1px solid rgba(212, 181, 120, 0.34);
+  outline-offset: 4px;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle, rgba(212, 181, 120, 0.14), transparent 68%);
+  background: radial-gradient(circle, rgba(212, 181, 120, 0.16), rgba(143, 29, 29, 0.12) 48%, transparent 72%);
 }
 
 .flip-ghost-back::after {
@@ -1524,16 +1657,16 @@ html, body {
 /* Keep normal cards pure! Show tag softly on hover, and ALWAYS show on morphed/boosted/muted cards! */
 .card-cat-tag {
   position: absolute;
-  top: 10px;
+  top: 15px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 2;
-  font-size: 0.64rem;
+  z-index: 3;
+  font-size: 0.62rem;
   font-weight: 700;
-  color: var(--card-accent, #5c5347);
+  color: var(--card-accent, #563a1d);
   opacity: 0;
   letter-spacing: 0.06em;
-  max-width: 86%;
+  max-width: 82%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1544,25 +1677,27 @@ html, body {
 .flip-card.is-magic-boosted .card-cat-tag,
 .flip-card.is-context-morphed .card-cat-tag,
 .flip-column.is-muted-stack .card-cat-tag {
-  opacity: 0.92;
+  opacity: 0.94;
 }
 
 .syllables-stage:not([data-syllables="1"]) .card-cat-tag {
-  top: 6px;
-  font-size: 0.56rem;
+  top: 10px;
+  font-size: 0.54rem;
 }
 
-/* GIANT HERO PHONICS LETTERS (Deep Ink on Aged Parchment!) */
+/* GIANT HERO PHONICS LETTERS (Iron-Gall Letterpress Ink on Centuries-Old Parchment!) */
 .card-letter {
   position: relative;
-  z-index: 2;
-  margin-top: 8px;
+  z-index: 3;
+  margin-top: 0;
   font-family: var(--font-phonics);
   font-weight: 700;
   font-size: clamp(3.9rem, 8.2vw, 6.2rem);
   line-height: 1;
-  color: var(--parchment-ink);
-  text-shadow: 0 1px 0 rgba(255, 252, 245, 0.65);
+  color: #211710;
+  text-shadow:
+    0 1px 0 rgba(255, 245, 222, 0.58),
+    0 -0.5px 1px rgba(42, 24, 10, 0.26);
   transition: font-size 0.2s ease, color 0.2s ease;
 }
 
@@ -2532,22 +2667,35 @@ html, body {
 }
 
 .ipa-deck-card {
+  --filigree-ink: rgba(86, 54, 24, 0.72);
+  --filigree-line: rgba(92, 60, 26, 0.45);
+  --filigree-line-soft: rgba(112, 74, 34, 0.24);
+  position: relative;
   width: 100%;
-  padding: 16px 18px 14px;
-  border-radius: 4px;
+  padding: 20px 22px 18px;
+  border-radius: 7px;
   background:
-    radial-gradient(ellipse at 50% 25%, rgba(255, 252, 245, 0.65) 0%, transparent 68%),
-    linear-gradient(168deg, #f0ebe0 0%, #e5ded0 62%, #d9d0bf 100%);
-  border: 1.5px solid #c9b489;
+    radial-gradient(ellipse at 50% 30%, rgba(255, 246, 224, 0.52) 0%, transparent 62%),
+    radial-gradient(circle at 14% 16%, rgba(128, 82, 34, 0.24) 0%, transparent 40%),
+    radial-gradient(circle at 86% 84%, rgba(92, 54, 20, 0.30) 0%, transparent 44%),
+    linear-gradient(162deg, #e5d5b7 0%, #d7c198 52%, #c4a778 100%);
+  border: 1.5px solid #8c6c3e;
   box-shadow:
-    0 16px 34px rgba(0, 0, 0, 0.72),
-    inset 0 0 0 4px rgba(240, 235, 224, 0.55),
-    inset 0 0 0 5px rgba(138, 115, 76, 0.22);
-  color: var(--parchment-ink);
+    0 3px 0 #7b5e36,
+    0 16px 34px rgba(0, 0, 0, 0.76),
+    inset 0 0 26px rgba(68, 41, 16, 0.38),
+    inset 0 0 6px rgba(38, 21, 8, 0.48);
+  color: #211710;
   text-align: center;
   cursor: pointer;
   user-select: none;
+  overflow: hidden;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ipa-deck-card > *:not(.card-filigree) {
+  position: relative;
+  z-index: 3;
 }
 
 .ipa-deck-card:hover {
@@ -2807,31 +2955,41 @@ html, body {
     font-size: 0.62rem;
   }
 
-  .spiral-rings {
-    left: 17%;
-    right: 17%;
-    height: 13px;
-  }
-
-  .spiral-rings span {
-    width: 6px;
-    height: 13px;
-  }
-
   .card-binder {
-    padding-top: 7px;
+    padding-top: 2px;
     padding-bottom: 9px;
   }
 
   .flip-card {
     aspect-ratio: auto;
-    min-height: 126px;
-    border-radius: 3px;
-    padding: 20px 3px 16px;
+    min-height: 128px;
+    border-radius: 5px;
+    padding: 16px 4px;
   }
 
+  .card-filigree {
+    inset: 4px;
+  }
+
+  .card-filigree::before {
+    inset: 2px;
+  }
+
+  .cf-c {
+    width: 15px;
+    height: 15px;
+  }
+
+  .cf-medallion {
+    width: 24px;
+    height: 8px;
+  }
+
+  .cf-top { top: -4px; }
+  .cf-bot { bottom: -4px; }
+
   .flip-page-ghost {
-    border-radius: 3px;
+    border-radius: 5px;
   }
 
   .flip-ghost-back::before {
@@ -2839,21 +2997,21 @@ html, body {
   }
 
   .card-cat-tag {
-    top: 7px;
-    font-size: 0.58rem;
-    max-width: 92%;
+    top: 10px;
+    font-size: 0.56rem;
+    max-width: 86%;
   }
 
   .card-mic-badge {
-    bottom: 6px;
-    right: 6px;
+    bottom: 8px;
+    right: 8px;
     width: 17px;
     height: 17px;
     font-size: 0.54rem;
   }
 
   .card-letter {
-    margin-top: 6px;
+    margin-top: 0;
     font-size: clamp(2.2rem, 9.5vw, 3.1rem);
   }
   .card-letter.len-2 { font-size: clamp(1.85rem, 8vw, 2.5rem); }
